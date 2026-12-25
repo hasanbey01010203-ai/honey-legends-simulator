@@ -118,3 +118,5 @@ body:not(.playing) #modal{z-index:40}#logo{text-align:center;animation:flo 2.2s 
 .map .mst{position:absolute;z-index:2;left:0;right:0;top:0;margin:0;padding:4px;text-align:center;font-size:14px;font-weight:700;color:#fff;background:#2b1a0ca8}.map .pin{z-index:1}
 
 #afk{position:absolute;left:calc(14px + var(--sl));bottom:calc(14px + var(--sb));padding:8px 14px;border-radius:16px;border:3px solid var(--ink);background:#fff4d8;color:var(--ink);font-weight:800;font-size:15px;pointer-events:auto}#afk.on{background:#7be05f;color:#fff}.touch #afk{bottom:auto;top:calc(160px + var(--st));left:auto;right:calc(70px + var(--sr))}#codein{font-size:18px;padding:6px 10px;border-radius:10px;border:2px solid var(--ink);text-transform:uppercase;min-width:0;flex:1}
+@media(max-height:560px){.touch #afk{top:calc(58px + var(--st));right:calc(108px + var(--sr));padding:5px 10px;font-size:13px}}
+@media(max-height:560px) and (max-width:740px){#side{grid-template-columns:repeat(5,40px);gap:3px}#side button{width:40px}#side img{width:25px;height:25px}#side span{font-size:9px}#top{left:calc(198px + var(--sl));transform:none;gap:6px}}

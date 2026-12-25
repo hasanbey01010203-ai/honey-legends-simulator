@@ -9,12 +9,13 @@ import { sfx } from '../core/audio.js';
 // ---- AFK: tarlada kendi gezer, canta dolunca kovana gider, bosalinca doner
 let ang = 0, back = null;
 const field = () => { const id = G.save.lastF, z = ZONES.find(z => z.id === id) || ZONES[0]; return { z, F: G.fields[z.id] }; };
-const hop = (x, z, y) => { teleport(x, z, y); G.camSnap = true; };
+let last = null; // AFK'nin biraktigi yer: oyuncu isinlanir, yarisa ya da balona girerse AFK kapanir
+const hop = (x, z, y) => { teleport(x, z, y); G.camSnap = true; last = null; };
 const toField = () => { const { z, F } = field(); hop(F.x, F.z0, z.sky ? z.y : undefined); };
 export function setAfk(on) { if (on === !!G.afk) return; if (on && (G.race || G.boss || G.ride)) return; G.afk = on; back = null; sfx('click'); emit('toast', on ? '🤖 AFK farm açık. Yürüyünce kapanır.' : 'AFK farm kapandı.'); if (on) { G.save.set.agather = true; toField(); } }
 // player.js hareket girdisini okuduktan sonra cagirir
 G.autoMove = (inp, cx, cz) => {
-  if (!G.afk) return; if (inp.mx || inp.my || inp.jumpEdge) return setAfk(false); if (G.uiOpen || G.player.dead || G.boss || G.race) return;
+  if (!G.afk) return; if (inp.mx || inp.my || inp.jumpEdge) return setAfk(false); if (G.race || G.ride) return setAfk(false); if (G.player.dead) { last = null; return; } const Q = G.player.pos, moved = last && Math.hypot(Q.x - last.x, Q.z - last.z) > 12; (last ||= { x: 0, z: 0 }).x = Q.x; last.z = Q.z; if (moved) return setAfk(false); if (G.uiOpen || G.boss) return;
   const s = G.save, P = G.player.pos, { F } = field();
   if (!back && s.pollen >= G.stats.capacity * 0.985) { back = 1; hop(G.padPos.x, G.padPos.z, G.padPos.y); return; }
   if (back) { if (s.pollen < 1 && !G.converting) { back = null; toField(); } return; }
