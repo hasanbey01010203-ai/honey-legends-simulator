@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffb52e">
+<meta name="description" content="Honey Legends Simulator: arılarını topla, polen hasat et, 11 bölgeyi keşfet.">
+<title>Honey Legends Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1l13 7.5v15L16 31 3 23.5v-15z' fill='%23ffb52e' stroke='%23573010' stroke-width='2'/><path d='M16 9c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11z' fill='%23fff2b0'/></svg>">
+  <script type="module" crossorigin src="./assets/index-C9G1Z0iG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CWjHYYZX.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Oyun alanı"></canvas>
+<div id="hud" hidden>
+  <div id="floats"></div>
+  <div id="way" hidden><b></b><span></span></div>
+  <div id="tl"><button id="lvl" data-a="menu:skill" aria-label="Seviye ve beceriler"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle id="xpc" cx="32" cy="32" r="27" pathLength="100"/></svg><b id="lvn">1</b><i id="spn" hidden>0</i></button>
+    <div><div id="pname"></div><div id="hp"><i></i><span></span></div><div id="zone"></div></div></div>
+  <div id="top"><div class="pill honey"><img data-ic="ic_honey" alt=""><b id="hon">0</b><i id="inc"></i></div>
+    <div class="pill pollen" id="pbox"><div id="pbar"></div><img data-ic="ic_pollen" alt=""><b id="pol">0</b></div><div id="combo"><b></b><span>KOMBO</span><i></i></div></div>
+  <div id="boss" hidden><b></b><div><i></i><span></span></div></div>
+  <div id="race" hidden><b></b><span></span><button data-a="quitRace" class="btn red sm">Bırak</button></div>
+  <div id="tr"><div id="mm"><canvas width="184" height="184"></canvas><b>K</b><button data-a="menu:map" aria-label="Haritayı aç"></button></div><div id="wx"></div><div id="fps"></div></div>
+  <div id="quests"></div>
+  <nav id="side"></nav>
+  <div id="buffs"></div>
+  <div id="bar"></div>
+  <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+  <div id="count"></div>
+  <div id="banner"></div>
+  <div id="toasts" role="status"></div>
+  <div id="tut" hidden></div>
+  <button id="go" hidden></button>
+  <button id="afk" data-a="afk" aria-label="AFK farm">🤖 AFK</button>
+</div>
+<div id="tctl"><div id="joy"><div id="knob"></div></div><button id="tCollect" aria-label="Topla"><img data-ic="ic_pollen" alt=""></button><button id="tJump">ZIPLA</button><button id="tUse">E</button><button id="tRun">KOŞ</button><button id="tDash">ATIL</button></div>
+<div id="modal" hidden></div>
+<div id="over" hidden></div>
+<div id="credit"><p>Bu oyun</p><h2>Hasan Çiçek</h2><p>tarafından yapıldı</p></div>
+<div id="start"><div id="logo"><h1><span>Honey</span><span>Legends</span></h1><p>SIMULATOR</p></div>
+  <div id="load"><div><i></i></div><span>Kovan hazırlanıyor...</span></div>
+  <div id="sbtn" hidden><div id="acc"></div><button class="btn green xl" data-a="play">OYNA</button><div><button class="btn blue" data-a="menu:set">Ayarlar</button><button class="btn amber" data-a="menu:help">Nasıl oynanır?</button></div><small>Hasan Çiçek tarafından yapıldı</small></div></div>
+<noscript>Bu oyun için JavaScript gerekli.</noscript>
+</body>
+</html>
