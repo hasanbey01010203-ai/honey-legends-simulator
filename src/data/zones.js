@@ -1,0 +1,47 @@
+// Bolgeler. field: cicek tarlasi. need: gereken ari sayisi. pal: yer/cim/sis renkleri
+export const ZONES = [
+  { id: 'vadi', name: 'Başlangıç Vadisi', x: 0, z: 40, r: 56, y: 4, need: 0, val: 1, icon: '🏡', field: { x: 28, z: 14, r: 15 }, fl: ['#ffffff', '#8fd0ff', '#ff9dbb'], enemy: 'ladybug', g1: '#4f9f33', g2: '#8fd04a', fog: '#bfe3f7', amb: 'pollen', spawn: [0, 62] },
+  { id: 'papatya', name: 'Papatya Tarlası', x: 0, z: -55, r: 38, y: 6, need: 2, val: 1.6, icon: '🌼', field: { x: 0, z: -58, r: 23 }, fl: ['#ffffff', '#c4d8ff', '#ffc4d8'], enemy: 'worm', g1: '#5aa838', g2: '#a8dc58', fog: '#c8e8f8', amb: 'pollen', spawn: [0, -30] },
+  { id: 'aycicek', name: 'Ayçiçeği Bahçesi', x: 108, z: 8, r: 42, y: 8, need: 5, val: 3.2, icon: '🌻', field: { x: 110, z: 2, r: 24 }, fl: ['#ffd024', '#fff0a0', '#ff8a2e'], enemy: 'hopper', boss: 'wasp', altar: [132, 32], g1: '#8a9a30', g2: '#d8c84a', fog: '#f8e8c0', amb: 'pollen', spawn: [76, 14] },
+  { id: 'mantar', name: 'Mantar Ormanı', x: -110, z: 0, r: 44, y: 5, need: 8, val: 6.5, icon: '🍄', field: { x: -112, z: 2, r: 23 }, fl: ['#ff5a5a', '#5ad0c8', '#b070ff'], enemy: 'shroom', boss: 'spider', altar: [-138, 26], g1: '#2f6a4a', g2: '#5aa860', fog: '#a8c8d0', amb: 'spore', spawn: [-76, 12] },
+  { id: 'sakura', name: 'Sakura Adası', x: 262, z: 92, r: 47, y: 5, need: 11, val: 13, icon: '🌸', field: { x: 266, z: 98, r: 23 }, fl: ['#ffb0cc', '#fff0f6', '#ff6a9a'], enemy: 'crab', g1: '#6aa04a', g2: '#e8b8c8', fog: '#fbdce8', amb: 'petal', spawn: [226, 80] },
+  { id: 'kristal', name: 'Kristal Mağarası', x: -215, z: -95, r: 37, y: 2, need: 14, val: 27, icon: '💎', field: { x: -217, z: -95, r: 21 }, fl: ['#c98bff', '#7fd8ff', '#ff8ad8'], enemy: 'bat', boss: 'beetle', altar: [-228, -70], g1: '#3a3468', g2: '#6a5ab0', fog: '#5a4a90', amb: 'spark', cave: true, spawn: [-184, -90] },
+  { id: 'buz', name: 'Buz Dağı', x: -75, z: -222, r: 50, y: 46, need: 17, val: 55, icon: '❄️', field: { x: -78, z: -226, r: 24 }, fl: ['#e8fbff', '#7ac8ff', '#b8b0ff'], enemy: 'snow', boss: 'golem', altar: [-108, -200], g1: '#b4cade', g2: '#dce8f2', fog: '#dcecf8', amb: 'snow', spawn: [-66, -178] },
+  { id: 'volkan', name: 'Volkan Bölgesi', x: 130, z: -205, r: 50, y: 28, need: 20, val: 110, icon: '🌋', field: { x: 124, z: -204, r: 23 }, fl: ['#ffb52e', '#ff7a5a', '#ff3a2e'], enemy: 'slime', boss: 'scorpion', altar: [160, -186], g1: '#33262a', g2: '#5a423c', fog: '#c88a70', amb: 'ember', spawn: [112, -162] },
+  { id: 'gok', name: 'Gökyüzü Adaları', x: -150, z: 160, r: 74, y: 95, need: 23, val: 230, icon: '☁️', field: { x: -150, z: 160, r: 19 }, fl: ['#ffffff', '#a8d8ff', '#ffc4ee'], enemy: 'cloud', g1: '#5aa838', g2: '#a8dc58', fog: '#d4ecff', amb: 'spark', sky: true, spawn: [-105, 128, 90] },
+  { id: 'tapinak', name: 'Gizli Antik Tapınak', x: 25, z: -302, r: 34, y: 6, need: 25, val: 420, icon: '🗿', field: { x: 25, z: -290, r: 17 }, fl: ['#ffe07a', '#7affd0', '#ffa0c8'], enemy: 'guard', g1: '#2f6a4a', g2: '#6ab88a', fog: '#a8d8c8', amb: 'fire', secret: true, spawn: [25, -268] },
+  { id: 'galaksi', name: 'Galaksi Dünyası', x: 1000, z: 1000, r: 130, y: 100, need: 28, val: 850, icon: '🌌', field: { x: 1000, z: 1000, r: 20 }, fl: ['#ffe88a', '#8affea', '#ff8af0'], enemy: 'alien', boss: 'dragon', altar: [1070, 1000], g1: '#4a2ab8', g2: '#8a5af0', fog: '#2a1a5a', amb: 'star', sky: true, spawn: [1000, 1062, 100] },
+];
+ZONES.forEach((z, i) => (z.i = i));
+export const ZBY = Object.fromEntries(ZONES.map(z => [z.id, z]));
+
+// Yollar: [x,z,y?] noktalar; y yoksa araziyi izler
+export const PATHS = [
+  { w: 4.5, p: [[0, 62, 4], [0, 20, 4], [-2, -8, 4.6], [0, -30, 6]] },
+  { w: 4, p: [[0, 34, 4], [30, 32, 4], [52, 24, 4.4], [76, 14, 8]] },
+  { w: 4, p: [[0, 30, 4], [-34, 26, 4], [-58, 18, 4.6], [-76, 12, 5]] },
+  { w: 4, p: [[128, 24, 8], [152, 40, 7], [178, 54, 5], [198, 64, 4]] },
+  { w: 4, p: [[-140, -22, 5], [-160, -44, 5], [-168, -76, 3.2], [-164, -90, 2.4], [-176, -95, 2], [-200, -95, 2]] },
+  { w: 4.5, p: [[-14, -84, 6], [-34, -108, 11], [-70, -122, 19], [-96, -142, 27], [-88, -164, 36], [-66, -178, 46]] },
+  { w: 4.5, p: [[24, -76, 6], [46, -100, 7], [78, -118, 12], [104, -138, 20], [112, -162, 28]] },
+  { w: 4, p: [[-34, 26, 4], [-58, 58, 5], [-80, 88, 6], [-92, 104, 6]] },
+  { w: 3.6, p: [[25, -232, 1], [25, -250, 2.5], [25, -272, 6]] },
+  { w: 3.5, p: [[0, 62, 4], [14, 88, 4], [22, 112, 3], [24, 132, 1.6]] },
+];
+// Nehir merkez cizgisi (su seviyesi 0)
+export const RIVER = [[25, -226, 11], [30, -190, 6], [44, -150, 6], [58, -108, 6], [56, -60, 6.5], [54, -10, 6.5], [54, 30, 7], [62, 70, 8], [60, 110, 11], [70, 160, 18], [80, 230, 30]];
+export const BRIDGES = [
+  { a: [43, 27, 4.6], b: [65, 19, 5.4], m: 'bridge' }, { a: [43, -98.8, 7.1], b: [69, -113, 9.6], m: 'bridge' },
+  { a: [198, 64, 4.4], b: [222, 77, 5.2], m: 'bridge_red' },
+];
+// Gokyuzu ve galaksi adalari [x,y,z,boy]
+export const ISLANDS = [
+  { x: -150, y: 95, z: 160, s: 'l' }, { x: -105, y: 90, z: 128, s: 'm' }, { x: -196, y: 101, z: 184, s: 'm' }, { x: -152, y: 110, z: 214, s: 'm' }, { x: -92, y: 97, z: 176, s: 's' }, { x: -178, y: 104, z: 128, s: 's' }, { x: -206, y: 112, z: 142, s: 's' }, { x: -120, y: 116, z: 226, s: 's' },
+  { x: 1000, y: 100, z: 1000, s: 'l', g: 1 }, { x: 1070, y: 104, z: 1000, s: 'l', g: 1 }, { x: 1000, y: 100, z: 1056, s: 'm', g: 1 }, { x: 938, y: 106, z: 985, s: 'm', g: 1 }, { x: 1000, y: 110, z: 938, s: 'm', g: 1 }, { x: 958, y: 114, z: 945, s: 's', g: 1 }, { x: 1040, y: 112, z: 950, s: 's', g: 1 }, { x: 944, y: 102, z: 1040, s: 's', g: 1 },
+];
+export const ISL_R = { s: 5, m: 11, l: 25 };
+export const SKYBR = [
+  { a: [-129.8, 94.9, 145.4], b: [-114, 89.9, 134.4], m: 'bridge_sky' }, { a: [-172, 94.9, 171.5], b: [-186.6, 100.9, 178.8], m: 'bridge_sky' }, { a: [-150.8, 94.9, 184.6], b: [-151.6, 109.9, 203.6], m: 'bridge_sky' },
+  { a: [1024.6, 99.9, 1000], b: [1045.4, 103.9, 1000], m: 'bridge_star' }, { a: [1000, 99.9, 1024.6], b: [1000, 99.9, 1045.4], m: 'bridge_star' }, { a: [975.5, 99.9, 994], b: [948.6, 105.9, 987.6], m: 'bridge_star' }, { a: [1000, 99.9, 975.4], b: [1000, 109.9, 948.6], m: 'bridge_star' },
+];
+export const UPDRAFT = { x: -92, z: 106, r: 3.4, top: 104 };

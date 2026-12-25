@@ -1,0 +1,32 @@
+{
+  "name": "honey-legends-simulator",
+  "version": "1.0.0",
+  "description": "Honey Legends Simulator: tarayıcıda çalışan 3B arıcılık macerası",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack": "vite build && node tools/pack.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hasanbey01010203-ai/bee-similator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/hasanbey01010203-ai/bee-similator/issues"
+  },
+  "homepage": "https://github.com/hasanbey01010203-ai/bee-similator#readme",
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "vite": "^8.4.6",
+    "esbuild": "^0.28.2"
+  }
+}

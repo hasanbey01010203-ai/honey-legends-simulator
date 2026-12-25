@@ -1,0 +1,28 @@
+// Tum sesler WebAudio ile sentezlenir (dosya yok)
+import { G, rand } from './state.js';
+let A, master, mus, fxg, nb;
+const N = m => 440 * 2 ** ((m - 69) / 12);
+export function initAudio() {
+  if (A) { A.resume(); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  master = A.createDynamicsCompressor(); master.connect(A.destination); mus = A.createGain(); fxg = A.createGain(); mus.connect(master); fxg.connect(master); setVol(); nb = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; music();
+}
+export function setVol() { if (!A) return; mus.gain.value = G.save.set.music * 0.22; fxg.gain.value = G.save.set.sfx * 0.55; }
+export const suspend = v => { if (A) v ? A.suspend() : A.resume(); };
+function tone(f, t, d, v, type = 'sine', to, out = fxg, at = 0.005) { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); }
+function nz(t, d, v, f, q = 1, to, type = 'bandpass') { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const b = A.createBiquadFilter(), g = A.createGain(); b.type = type; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(fxg); s.start(t, Math.random()); s.stop(t + d + 0.02); }
+let combo = 0; const last = {};
+const S = {
+  swing: t => nz(t, 0.16, 0.25, 900, 1.2, 2600), collect: t => { combo = (combo + 1) % 8; tone(N([72, 74, 76, 79, 81, 84, 86, 88][combo]), t, 0.14, 0.16, 'triangle'); }, crit: t => { tone(N(88), t, 0.2, 0.2, 'triangle'); tone(N(95), t + 0.05, 0.25, 0.16, 'triangle'); },
+  jump: t => tone(280, t, 0.17, 0.2, 'triangle', 620), flap: t => { nz(t, 0.2, 0.4, 500, 1, 1500); }, land: t => nz(t, 0.12, 0.45, 200, 1), step: t => nz(t, 0.05, 0.1, rand(500, 800), 1.5), dash: t => nz(t, 0.28, 0.5, 600, 1, 3200),
+  coin: t => { tone(N(84), t, 0.09, 0.14, 'square'); tone(N(91), t + 0.06, 0.2, 0.12, 'square'); }, honey: t => tone(rand(500, 640), t, 0.09, 0.12, 'sine', 900), click: t => tone(720, t, 0.06, 0.13, 'triangle', 980), open: t => { tone(420, t, 0.12, 0.12, 'sine', 780); }, close: t => tone(680, t, 0.1, 0.1, 'sine', 360), err: t => { tone(190, t, 0.12, 0.16, 'square', 150); tone(150, t + 0.1, 0.16, 0.16, 'square', 110); },
+  buy: t => [72, 76, 79, 84].forEach((n, i) => tone(N(n), t + i * 0.06, 0.24, 0.16, 'triangle')), level: t => [67, 72, 76, 79, 84, 88].forEach((n, i) => tone(N(n), t + i * 0.08, 0.4, 0.17, 'triangle')), quest: t => [72, 79, 76, 84].forEach((n, i) => tone(N(n), t + i * 0.1, 0.35, 0.17, 'triangle')), rare: t => [60, 67, 72, 76, 79, 84, 88, 91].forEach((n, i) => { tone(N(n), t + i * 0.09, 0.7, 0.14, 'triangle'); tone(N(n + 12), t + i * 0.09 + 0.03, 0.5, 0.06); }), egg: t => { nz(t, 0.1, 0.4, 1800, 2); tone(300, t, 0.1, 0.2, 'triangle', 200); },
+  hit: t => { nz(t, 0.08, 0.4, 1100, 1.4); tone(220, t, 0.08, 0.18, 'square', 120); }, hurt: t => tone(260, t, 0.25, 0.28, 'sawtooth', 90), kill: t => { nz(t, 0.25, 0.4, 700, 1, 180); tone(500, t, 0.25, 0.18, 'triangle', 120); }, zap: t => { nz(t, 0.22, 0.4, 3200, 0.8, 900); tone(1400, t, 0.15, 0.1, 'sawtooth', 160); }, boom: t => { nz(t, 0.6, 0.9, 320, 0.7, 50, 'lowpass'); tone(110, t, 0.5, 0.4, 'sine', 36); }, magic: t => [84, 88, 91].forEach((n, i) => tone(N(n), t + i * 0.05, 0.4, 0.07)), warp: t => { tone(200, t, 0.5, 0.16, 'sine', 1300); nz(t, 0.5, 0.2, 500, 2, 4000); }, roar: t => { tone(95, t, 0.9, 0.4, 'sawtooth', 48); nz(t, 0.9, 0.5, 260, 1, 90); }, ring: t => { tone(N(79), t, 0.25, 0.16, 'triangle'); tone(N(86), t + 0.05, 0.3, 0.14, 'triangle'); }, chest: t => [64, 68, 71, 76, 80].forEach((n, i) => tone(N(n), t + i * 0.11, 0.6, 0.16, 'triangle')), thunder: t => nz(t, 1.8, 0.8, 180, 0.6, 45, 'lowpass'),
+};
+const GAP = { collect: 0.045, honey: 0.07, step: 0.12, hit: 0.05, coin: 0.05, zap: 0.1, magic: 0.12, boom: 0.12 };
+export function sfx(n) { if (!A || A.state !== 'running' || !G.save?.set.sfx) return; const t = A.currentTime; if (t - (last[n] || -9) < (GAP[n] || 0.02)) return; last[n] = t; S[n]?.(t); }
+// Uretimsel muzik: bolgeye gore gam ve akor
+const PROG = { d: [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [55, 59, 62, 67]], n: [[57, 60, 64, 71], [53, 57, 60, 64], [60, 64, 67, 71], [52, 55, 59, 64]], b: [[50, 53, 57], [48, 52, 55], [46, 50, 53], [45, 49, 52]] };
+let bar = 0, nt = 0;
+function music() { nt = A.currentTime + 0.1; setInterval(() => { if (A.state !== 'running' || !G.save.set.music) { nt = Math.max(nt, A.currentTime + 0.1); return; } while (nt < A.currentTime + 0.6) { const bo = !!G.boss, m = bo ? 'b' : G.night > 0.5 || G.zone?.cave || G.zone?.id === 'galaksi' ? 'n' : 'd', P = PROG[m][bar % 4], sp = bo ? 0.19 : m === 'n' ? 0.36 : 0.28;
+  P.forEach(n => tone(N(n - (bo ? 0 : 0)), nt, sp * 8 * 1.05, 0.05, 'sine', undefined, mus, 0.4)); tone(N(P[0] - 24), nt, sp * 3, 0.2, 'triangle', undefined, mus); tone(N(P[0] - 24 + (bo ? 0 : 7)), nt + sp * 4, sp * 3, 0.16, 'triangle', undefined, mus);
+  for (let i = 0; i < 8; i++) { if (Math.random() < (bo ? 0.85 : 0.62)) { const n = P[(Math.random() * P.length) | 0] + 12 * (1 + (Math.random() < 0.35 ? 1 : 0)); tone(N(n), nt + i * sp, sp * 2.2, bo ? 0.08 : 0.1, bo ? 'sawtooth' : 'triangle', undefined, mus, 0.01); } } nt += sp * 8; bar++; } }, 200); }
