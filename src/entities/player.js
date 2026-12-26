@@ -39,9 +39,9 @@ const kanatYeri = p => { p.wL = new THREE.Group(); p.wR = new THREE.Group(); p.w
 export function yabanci(e) { const mat = makeMat(), r = new Rig('player', mat), p = { rig: r, mat, eq: {}, st: {}, glider: new THREE.Group() }; p.glider.position.y = 2.75; p.glider.visible = false; r.g.add(p.glider); kanatYeri(p); r.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); dress(p, e); return p; }
 // Ekipman gorunumu
 export function dress(p = G.player, e = G.save.eq) {
-  const r = p.rig, set = (k, n, par, f) => { if (p.eq[k]?.n === n) return; p.eq[k]?.o.forEach(o => o.removeFromParent()); p.eq[k] = { n, o: [] }; if (!n) return; for (const [m, q, fn] of par) { const o = clone(m, k === 'wing' ? undefined : p.mat); o.position.set(0, 0, 0); fn?.(o); q.add(o); p.eq[k].o.push(o); } };
+  const r = p.rig, bag = e === G.save.eq && G.save.tlz?.canta ? 99 : e.bag, set = (k, n, par, f) => { if (p.eq[k]?.n === n) return; p.eq[k]?.o.forEach(o => o.removeFromParent()); p.eq[k] = { n, o: [] }; if (!n) return; for (const [m, q, fn] of par) { const o = clone(m, k === 'wing' ? undefined : p.mat); o.position.set(0, 0, 0); fn?.(o); q.add(o); p.eq[k].o.push(o); } };
   set('tool', 'tool_' + e.tool, [['tool_' + e.tool, r.aR, o => { o.position.set(0, -0.72, 0.08); o.rotation.x = Math.PI / 2 - 0.25; }]]);
-  set('bag', 'bag_' + e.bag, [['bag_' + e.bag, r.t, o => o.position.set(0, 0.44, -0.24)]]);
+  set('bag', 'bag_' + bag, [['bag_' + bag, r.t, o => o.position.set(0, 0.44, -0.24)]]);
   set('mask', e.mask >= 0 ? 'mask_' + e.mask : '', [['mask_' + e.mask, r.h]]);
   set('boot', e.boot >= 0 ? 'boot_' + e.boot : '', [['boot_' + e.boot, r.lL], ['boot_' + e.boot, r.lR]]);
   set('armor', e.armor >= 0 ? 'armor_' + e.armor : '', [[`armor_${e.armor}_t`, r.t], [`armor_${e.armor}_s`, r.aL], [`armor_${e.armor}_s`, r.aR, o => (o.rotation.y = Math.PI)]]);

@@ -7,7 +7,9 @@ import { teleport } from '../entities/player.js';
 import { sfx } from '../core/audio.js';
 
 // ---- AFK: tarlada kendi gezer, canta dolunca kovana gider, bosalinca doner
-let ang = 0, back = null;
+let ang = 0, back = null, topT = 0;
+// sinirsiz canta dolmaz: AFK 90 saniyede bir ya da on canta dolusu toplayinca kovana ugrar
+const dolu = () => { const s = G.save, c = G.stats.capacity; return G.stats.sinirsiz ? s.pollen >= c * 10 || s.pollen >= 1 && topT > 90 : s.pollen >= c * 0.985; };
 const field = () => { const id = G.save.lastF, z = ZBY[id] || ZONES[0]; return { z, F: G.fields[z.id] }; };
 let last = null; // AFK'nin biraktigi yer: oyuncu isinlanir, yarisa ya da balona girerse AFK kapanir
 const hop = (x, z, y) => { teleport(x, z, y); G.camSnap = true; last = null; };
@@ -17,7 +19,7 @@ export function setAfk(on) { if (on === !!G.afk) return; if (on && (G.race || G.
 G.autoMove = (inp, cx, cz) => {
   if (!G.afk) return; if (inp.mx || inp.my || inp.jumpEdge) return setAfk(false); if (G.race || G.ride) return setAfk(false); if (G.player.dead) { last = null; return; } const Q = G.player.pos, moved = last && Math.hypot(Q.x - last.x, Q.z - last.z) > 12; (last ||= { x: 0, z: 0 }).x = Q.x; last.z = Q.z; if (moved) return setAfk(false); if (G.uiOpen || G.boss) return;
   const s = G.save, P = G.player.pos, { F } = field();
-  if (!back && s.pollen >= G.stats.capacity * 0.985) { back = 1; hop(G.padPos.x, G.padPos.z, G.padPos.y); return; }
+  topT = back ? 0 : topT + G.dt; if (!back && dolu()) { back = 1; topT = 0; hop(G.padPos.x, G.padPos.z, G.padPos.y); return; }
   if (back) { if (s.pollen < 1 && !G.converting) { back = null; toField(); } return; }
   ang += G.dt * 0.3; const dx = F.x + Math.cos(ang) * F.r * 0.6 - P.x, dz = F.z0 + Math.sin(ang) * F.r * 0.6 - P.z, d = Math.hypot(dx, dz); if (d > F.r * 2.5) return toField(); if (d < 1) return;
   inp.my = (cx * dx + cz * dz) / d; inp.mx = (cx * dz - cz * dx) / d;

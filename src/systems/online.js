@@ -6,12 +6,12 @@ import { TOOLS } from '../data/equipment.js';
 import { inp } from '../core/input.js';
 import { takasOlay, takasIste, takasGitti } from './takas.js';
 let S; const v = new Vector3(), n2 = x => Math.round(x * 100) / 100, EK = ['tool', 'bag', 'mask', 'boot', 'armor', 'wing', 'glider'];
-const temizEk = e => { const o = {}; EK.forEach((k, i) => { const x = Array.isArray(e) ? e[i] : 0; o[k] = Number.isInteger(x) && x >= -1 && x < TOOLS.length ? x : k === 'tool' || k === 'bag' ? 0 : -1; }); return o; };
+const temizEk = e => { const o = {}; EK.forEach((k, i) => { const x = Array.isArray(e) ? e[i] : 0; o[k] = Number.isInteger(x) && (x >= -1 && x < TOOLS.length || k === 'bag' && x === 99) ? x : k === 'tool' || k === 'bag' ? 0 : -1; }); return o; };
 export function buildOnline() {
   if (!window.KryzeOnline) return; S = window.KryzeOnline.kur({
     oyun: 'honey', ad: () => G.save.acc.name, yer: 'left:calc(14px + var(--sl));top:calc(236px + var(--st))',
     sozler: ['Selam!', 'Gel buraya!', 'Polen toplayalım', 'Boss’a gidelim', 'Beni takip et', 'Bekle', 'Teşekkürler!', 'Süper!', 'Görüşürüz'],
-    gorunus: () => EK.map(k => G.save.eq[k]), once: () => { for (const k of ['mx', 'my']) inp[k] = 0; G.uiOpen = true; }, sonra: () => { const m = document.getElementById('modal'), o = document.getElementById('over'); G.uiOpen = !m.hidden || !o.hidden; },
+    gorunus: () => EK.map(k => (k === 'bag' && G.save.tlz?.canta ? 99 : G.save.eq[k])), once: () => { for (const k of ['mx', 'my']) inp[k] = 0; G.uiOpen = true; }, sonra: () => { const m = document.getElementById('modal'), o = document.getElementById('over'); G.uiOpen = !m.hidden || !o.hidden; },
     durum: () => { const p = G.player, s = p.st; return !G.started || p.dead ? null : [n2(p.pos.x), n2(p.pos.y), n2(p.pos.z), n2(p.face), n2(s.speed || 0), s.air ? 1 : 0, n2(s.vy || 0), s.collect > 0 ? 1 : 0, s.glide ? 1 : 0, s.swim ? 1 : 0]; },
     ciz(k, dt, yas) {
       const [x, y, z, a, hiz, hv, vy, top, gl, yuz] = k.s; if (!k.p) { k.p = yabanci(temizEk(k.g)); G.scene.add(k.p.rig.g); k.p.rig.g.position.set(x, y, z); k.yz = a; } else if (k.yeni) dress(k.p, temizEk(k.g));
