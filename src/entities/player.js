@@ -3,8 +3,8 @@ import { G, clamp, lerp, damp, angDamp, rand, emit, smooth } from '../core/state
 import { clone, models, MAT, makeMat, U } from '../core/assets.js';
 import { inp, readMove } from '../core/input.js';
 import { groundAt, collide, blocked, inCave } from '../world/physics.js';
-import { terrainY, LAVA } from '../world/terrain.js';
-import { UPDRAFT, ZONES, ZBY } from '../data/zones.js';
+import { terrainY, LAVA, DENIZ } from '../world/terrain.js';
+import { UPDRAFTS, ZONES, ZBY } from '../data/zones.js';
 import { part, burst, ring } from '../world/fx.js';
 import { sfx } from '../core/audio.js';
 import { TOOLS } from '../data/equipment.js';
@@ -49,7 +49,7 @@ export function dress(p = G.player, e = G.save.eq) {
   set('glider', e.glider >= 0 ? 'glider_' + e.glider : '', [['glider_' + e.glider, p.glider]]);
 }
 const v3 = new THREE.Vector3(), q3 = { x: 0, y: 0, z: 0 };
-export function teleport(x, z, y) { const p = G.player; p.pos.set(x, (y ?? groundAt(x, z, 60, 200)) + 0.4, z); if (y === undefined) p.pos.y = Math.max(terrainY(x, z), 0) + 0.4; p.vel.set(0, 0, 0); burst(p.pos.x, p.pos.y + 1, p.pos.z, 40, { c: ['#8affea', '#ffe14a', '#fff'], t: 'star', sp: 4, size: 0.5, b: 2 }); ring(p.pos.x, p.pos.y, p.pos.z, 5, '#8affea', 0.6, 2); sfx('warp'); G.camSnap = true; emit('teleport'); }
+export function teleport(x, z, y) { const p = G.player; p.gs = p.gs2 = null; p.pos.set(x, (y ?? groundAt(x, z, 60, 200)) + 0.4, z); if (y === undefined) p.pos.y = Math.max(terrainY(x, z), 0) + 0.4; p.vel.set(0, 0, 0); burst(p.pos.x, p.pos.y + 1, p.pos.z, 40, { c: ['#8affea', '#ffe14a', '#fff'], t: 'star', sp: 4, size: 0.5, b: 2 }); ring(p.pos.x, p.pos.y, p.pos.z, 5, '#8affea', 0.6, 2); sfx('warp'); G.camSnap = true; emit('teleport'); }
 export function toZone(z) { teleport(z.spawn[0], z.spawn[1], z.sky ? z.spawn[2] : undefined); G.player.yaw = Math.atan2(-(z.field.x - z.spawn[0]), -(z.field.z - z.spawn[1])); }
 export function damage(n, from, kb = 9) { const p = G.player; if (p.inv > 0 || p.dead) return; n = Math.max(1, n * (1 - (G.stats.armor || 0))); p.hp -= n; p.inv = 0.6; if (G.boss) G.boss.hits++; G.hurt = 0.85; G.shake = Math.max(G.shake || 0, 0.35); sfx('hurt'); emit('float', { x: p.pos.x, y: p.pos.y + 2.8, z: p.pos.z, t: '-' + Math.ceil(n), c: '#ff5a5a' }); if (from) { v3.set(p.pos.x - from.x, 0, p.pos.z - from.z).normalize(); p.vel.x += v3.x * kb; p.vel.z += v3.z * kb; p.vel.y = Math.max(p.vel.y, 5); } if (p.hp <= 0) { p.dead = 2; emit('death'); } }
 
@@ -69,7 +69,7 @@ export function updatePlayer(dt) {
   p.jl = Math.max(0, (p.jl || 0) - dt); if (p.flap > 0) p.flap -= dt;
   const glide = inp.jump && v.y < 1 && p.air > 0.28 && G.save.eq.glider >= 0 && !swim; if (glide && !p.st.glide) sfx('flap'); p.st.glide = glide;
   v.y -= (glide ? 9 : v.y > 0 ? 30 : 37) * dt; if (glide) v.y = Math.max(v.y, -2.6); v.y = Math.max(v.y, -48);
-  if (Math.hypot(P.x - UPDRAFT.x, P.z - UPDRAFT.z) < UPDRAFT.r && P.y < UPDRAFT.top && G.beeCount >= ZBY.gok.need) { v.y = damp(v.y, 26, 5, dt); p.air = 1; p.inv = Math.max(p.inv, 0.1); if (Math.random() < dt * 30) part(P.x + rand(-2, 2), P.y, P.z + rand(-2, 2), { c: '#c8f0ff', t: 'streak', size: 1, vy: 14, life: 0.6 }); }
+  for (const q of UPDRAFTS) if (Math.hypot(P.x - q.x, P.z - q.z) < q.r && P.y < q.top) { if (G.beeCount < q.need) { if (q.ada && !(G.akT > G.time)) { G.akT = G.time + 4; emit('toast', `Bu hava akımı ${q.need} arı istiyor (sende ${G.beeCount})`); } continue; }  v.y = damp(v.y, 26, 5, dt); p.air = 1; p.inv = Math.max(p.inv, 0.1); if (Math.random() < dt * 30) part(P.x + rand(-2, 2), P.y, P.z + rand(-2, 2), { c: '#c8f0ff', t: 'streak', size: 1, vy: 14, life: 0.6 }); }
   if (swim) { v.y = damp(v.y, (-1.05 - P.y) * 5, 9, dt); if (p.jl > 0) v.y = S.jump; p.air = 0; if (mv > 0.1 && Math.random() < dt * 9) ring(P.x, -0.1, P.z, 1.6, '#e8fbff', 0.9, 1); }
   // hareket + carpisma (alt adimlar)
   const steps = Math.max(1, Math.ceil(Math.hypot(v.x, v.y, v.z) * dt / 0.4)), h = dt / steps; let gy = gy0; const wasAir = p.air > 0.2, vy0 = v.y;
@@ -80,7 +80,8 @@ export function updatePlayer(dt) {
     if (P.y <= gy) { P.y = gy; if (v.y < 0) v.y = 0; } else if (!swim && p.air < 0.1 && v.y <= 0 && P.y - gy < 0.55) P.y = gy;
   }
   const on = P.y - gy < 0.06; if (on) { if (wasAir && vy0 < -9) { sfx('land'); burst(P.x, P.y, P.z, 10, { c: '#fff8e0', sp: 2.6, size: 0.4, life: 0.45, fy: 0.2, b: 0.9 }); if (vy0 < -30) G.shake = 0.2; } p.air = 0; p.jumps = 0; } else if (!swim) p.air += dt;
-  if (P.y < (P.x > 700 ? 62 : -30)) { const z = P.x > 700 ? ZBY.galaksi : ZONES[0]; toZone(z); emit('toast', 'Boşluğa düştün, güvenli noktaya alındın.'); }
+  if (P.x > 700) { if (on && P.y > DENIZ + 0.4 && !p.dead && !((p.gst = (p.gst || 0) - dt) > 0)) { p.gst = 0.8; p.gs = [p.gs2 || [P.x, P.y, P.z], p.gs2 = [P.x, P.y, P.z]][0]; } if (P.y < DENIZ - 1.4) { const q = p.gs || ZBY.galaksi.spawn.slice(0, 1).concat(100, 1062); burst(P.x, DENIZ, P.z, 30, { c: ['#8affea', '#c08aff'], t: 'star', sp: 4, vy: 6, g: 9, size: 0.5, b: 2 }); teleport(q[0], q[2], q[1]); emit('toast', 'Yıldız denizine düştün, kıyıya alındın.'); } }
+  else if (P.y < -30) { toZone(ZONES[0]); emit('toast', 'Boşluğa düştün, güvenli noktaya alındın.'); }
   for (const L of LAVA) if (P.y < (L[3] ?? 27.1) + 0.25 && Math.hypot(P.x - L[0], P.z - L[1]) < L[2]) { damage(12, { x: L[0], z: L[1] }, -14); v.y = 11; p.air = 1; }
   // animasyon
   const hs = Math.hypot(v.x, v.z); p.swing = Math.max(0, p.swing - dt / Math.max(0.12, p.swingT || 0.4)); p.moving = hs; const st = p.st; st.speed = hs / 9; st.air = p.air > 0.12 && !swim; st.vy = v.y; st.collect = p.swing; st.swim = swim; st.lean = 0;
@@ -95,7 +96,7 @@ export function camera(dt) {
   head.set(p.pos.x, p.pos.y + 2.15 - (p.st.swim ? 0.4 : 0), p.pos.z); const cp = Math.cos(p.pitch); dirv.set(Math.sin(p.yaw) * cp, Math.sin(p.pitch), Math.cos(p.yaw) * cp);
   let d = p.dist; const cave = inCave(p.pos.x, p.pos.y, p.pos.z), n = 26; for (let i = 1; i <= n; i++) { const t = (i / n) * p.dist; if (t > 0.6 && blocked(head.x + dirv.x * t, head.y + dirv.y * t, head.z + dirv.z * t, cave)) { d = Math.max(0.35, t - 0.45 - p.dist / n); break; } }
   p.cd = d < p.cd ? damp(p.cd, d, 28, dt) : damp(p.cd, d, 5, dt); if (G.camSnap) { p.cd = d; G.camSnap = false; } if (p.cd > d + 0.6) p.cd = d + 0.6;
-  c.position.copy(head).addScaledVector(dirv, p.cd); if (p.pos.x < 700) c.position.y = Math.max(c.position.y, terrainY(c.position.x, c.position.z) + 0.3, p.st.swim ? 0.3 : -1e3);
+  c.position.copy(head).addScaledVector(dirv, p.cd); c.position.y = Math.max(c.position.y, terrainY(c.position.x, c.position.z) + 0.3, p.st.swim ? 0.3 : -1e3);
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt); const k = G.shake * 0.5; c.position.x += rand(-k, k); c.position.y += rand(-k, k); } c.lookAt(head);
   p.rig.g.visible = p.cd > 1.5; const fov = 62 + clamp(p.moving - 12, 0, 14) * 0.5; if (Math.abs(c.fov - fov) > 0.05) { c.fov = damp(c.fov, fov, 5, dt); c.updateProjectionMatrix(); }
 }

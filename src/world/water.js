@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { G } from '../core/state.js';
 import { U, tex } from '../core/assets.js';
-import { SIZE, HALF, OZ, terrainY, LAVA } from './terrain.js';
-import { UPDRAFT } from '../data/zones.js';
+import { SIZE, HALF, OZ, terrainY, LAVA, GAL, DENIZ, DUNYA } from './terrain.js';
+import { UPDRAFTS, adaVar } from '../data/zones.js';
 
 const shader = {
   uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uTime: { value: 0 }, hT: { value: null }, nT: { value: null }, noT: { value: null }, sunD: { value: null }, sunC: { value: null }, hor: { value: null }, top: { value: null }, refl: { value: 1 }, fogN: { value: 0 }, fogF: { value: 1 }, fogC: { value: null }, lum: { value: 1 }, rain: { value: 0 } },
@@ -34,10 +34,18 @@ export function buildWater() {
   const lm = new THREE.ShaderMaterial({ uniforms: { uTime: U.time, nT: { value: tex.noise } }, vertexShader: 'varying vec3 w; void main(){vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'varying vec3 w; uniform float uTime; uniform sampler2D nT; void main(){float a=texture2D(nT,w.xz*.05+uTime*.012).r,b=texture2D(nT,w.xz*.09-uTime*.016).g; float k=a*.6+b*.5; vec3 c=mix(vec3(.35,.03,.01),vec3(1.6,.42,.06),smoothstep(.38,.62,k)); c=mix(c,vec3(2.2,1.3,.35),smoothstep(.62,.8,k)); gl_FragColor=vec4(c,1.);}' });
   G.lavaMat = lm; for (const [x, z, r, y] of LAVA) { const m = new THREE.Mesh(new THREE.CircleGeometry(r + 2, 32), lm); m.rotation.x = -Math.PI / 2; m.position.set(x, y ?? 27.1, z); G.scene.add(m); G.lamps.push({ x, y: (y ?? 27) + 3, z, c: '#ff6a1f', a: 1, i: 90, p: 1.4 }); }
   // yukari hava akimi
-  const up = new THREE.Mesh(new THREE.CylinderGeometry(UPDRAFT.r, UPDRAFT.r * 0.8, 96, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.time, nT: { value: tex.noise } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v; uniform float uTime; uniform sampler2D nT; void main(){float a=texture2D(nT,vec2(v.x*2.+v.y*1.5,v.y*2.-uTime*.5)).r; float f=smoothstep(.55,.8,a)*smoothstep(1.,.7,v.y)*smoothstep(0.,.05,v.y); gl_FragColor=vec4(vec3(.7,.9,1.)*f*.55,f);}' }));
-  up.position.set(UPDRAFT.x, terrainY(UPDRAFT.x, UPDRAFT.z) + 47, UPDRAFT.z); G.scene.add(up);
+  const um = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.time, nT: { value: tex.noise } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v; uniform float uTime; uniform sampler2D nT; void main(){float a=texture2D(nT,vec2(v.x*2.+v.y*1.5,v.y*2.-uTime*.5)).r; float f=smoothstep(.55,.8,a)*smoothstep(1.,.7,v.y)*smoothstep(0.,.05,v.y); gl_FragColor=vec4(vec3(.7,.9,1.)*f*.55,f);}' });
+  G.akim = UPDRAFTS.map(q => { const y = terrainY(q.x, q.z), h = q.ada ? q.top - y - 4 : 96, m = new THREE.Mesh(new THREE.CylinderGeometry(q.r, q.r * 0.8, h, 24, 1, true), um); q.y = y; m.position.set(q.x, y + h / 2 - 1, q.z); G.scene.add(m); return m; });
+  // yildiz denizi
+  const dz = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime: U.time, nT: { value: tex.noise }, wT: { value: tex.water_n }, hT: { value: GAL.hT }, kt: { value: new THREE.Vector3(GAL.x0, GAL.z0, GAL.boy) }, fogC: { value: G.scene.fog.color }, fn: { value: 0 }, ff: { value: 1 } }, vertexShader: 'varying vec3 w; void main(){vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `varying vec3 w; uniform float uTime,fn,ff; uniform vec3 kt,fogC; uniform sampler2D nT,wT,hT; float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      void main(){ vec2 u=(w.xz-kt.xy)/kt.z; float ic=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.), dep=mix(24.,${DENIZ.toFixed(1)}-texture2D(hT,u).r,ic); vec3 V=cameraPosition-w; float ds=length(V); V/=ds; vec2 a=texture2D(wT,w.xz*.03+uTime*vec2(.01,.016)).xy-.5, b=texture2D(wT,w.xz*.085-uTime*vec2(.02,.01)).xy-.5; vec3 N=normalize(vec3((a+b*.7).x*.5,1.,(a+b*.7).y*.5)); float fr=pow(1.-max(dot(N,V),0.),3.);
+        float n=texture2D(nT,w.xz*.006+uTime*.004).r, m=texture2D(nT,w.xz*.015-uTime*.006+N.xz*.05).g; vec3 c=mix(vec3(.03,.02,.14),vec3(.22,.08,.5),smoothstep(.35,.75,n)); c+=vec3(.05,.35,.6)*smoothstep(.5,.8,m)*.7; vec2 g=(w.xz+N.xz*3.)*.55, gi=floor(g); float r=h21(gi); c+=vec3(1.1,1.15,1.5)*step(.965,r)*smoothstep(.34,.02,length(fract(g)-.5))*(.5+.5*sin(uTime*2.+r*900.))*smoothstep(150.,30.,ds);
+        c+=mix(vec3(.3,.15,.6),vec3(.7,.5,1.),fr)*fr*.55; float k=smoothstep(3.4,.0,dep+.8*sin(uTime*.9+m*9.)); c+=vec3(.3,.85,1.)*k*.75; float f=smoothstep(fn,ff,ds); gl_FragColor=vec4(mix(c,fogC,f),mix(.93,1.,f)); }` }));
+  dz.rotation.x = -Math.PI / 2; dz.position.set(1140, DENIZ, 1000); dz.renderOrder = 1; G.scene.add(dz); G.ydeniz = dz;
 }
 export function updateWater() {
-  const { hi, lo } = G.water, ref = G.gfx.refl && G.player.pos.y < 60, vis = G.player.pos.x < 700; hi.visible = vis && ref; lo.visible = vis && !ref;
+  const { hi, lo } = G.water, ref = G.gfx.refl && G.player.pos.y < 60, vis = G.player.pos.x < 700; { const P = G.player.pos, u = G.ydeniz.material.uniforms; G.ydeniz.visible = !vis; u.fn.value = G.scene.fog.near; u.ff.value = G.scene.fog.far; DUNYA.g.visible = vis; GAL.g.visible = !vis; G.akim.forEach((m, i) => { const q = UPDRAFTS[i]; m.visible = q.ada ? !vis && Math.hypot(P.x - q.x, P.z - q.z) < (adaVar(G.save, q.ada) ? 200 : 55) : vis; }); }
+  hi.visible = vis && ref; lo.visible = vis && !ref;
   const m = (ref ? hi : lo).material.uniforms, f = G.scene.fog; m.fogN.value = f.near; m.fogF.value = f.far; m.lum.value = G.uLum.value = 1 - G.night * 0.72; m.rain.value = G.weather?.rain || 0;
 }

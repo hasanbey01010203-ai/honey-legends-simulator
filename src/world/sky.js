@@ -23,7 +23,7 @@ export function buildSky() {
         vec3 g=floor(n*150.); float r=h31(g); vec3 f=fract(n*150.)-.5; float st=step(.988,r)*smoothstep(.42,.05,length(f))*(.6+.4*sin(uTime*2.+r*900.)); c+=st*max(star,gal)*vec3(1.1,1.15,1.5)*smoothstep(-.1,.2,n.y+gal);
         vec2 q=vec2(atan(n.z,n.x)*.1591549,n.y*.8); float a=textureLod(nT,q*vec2(2.,.7)+uTime*.0006,0.).r, b=textureLod(nT,q*vec2(3.,1.3)+.4,0.).g, e=textureLod(nT,q*vec2(7.,2.6)-.2,0.).b; float neb=smoothstep(.42,.95,a*.65+b*.35+e*.2);
         vec3 nc=mix(vec3(.45,.12,.95),vec3(1.,.3,.75),b)+vec3(.05,.5,.8)*smoothstep(.55,.8,e); vec3 gc=vec3(.018,.01,.07)+nc*neb*.85+pow(max(1.-abs(n.y-.25+.15*sin(q.x*12.56637)),0.),6.)*vec3(.35,.2,.7)*(.4+b*.6);
-        c=mix(c,gc+st*1.3,gal); c+=nc*neb*star*.1*(1.-gal); gl_FragColor=vec4(c,1.);}` }));
+        c=mix(c,gc+st*1.3,gal); c+=nc*neb*star*.1*(1.-gal); c=mix(c,hor,gal*smoothstep(.09,-.005,n.y)); gl_FragColor=vec4(c,1.);}` }));
   dome.frustumCulled = false; dome.renderOrder = -10; G.scene.add(dome); G.sky = { u, dome };
 
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06; sun.shadow.camera.near = 1; sun.shadow.camera.far = 320; G.scene.add(sun, sun.target);
@@ -72,7 +72,7 @@ export function updateSky(dt) {
   const r = G.shadowRange || 60, tx = (2 * r) / (G.sun.shadow.mapSize.x || 2048); _p.copy(P); _p.x = Math.round(_p.x / tx) * tx; _p.z = Math.round(_p.z / tx) * tx; _p.y = Math.round(_p.y / tx) * tx;
   G.sun.target.position.copy(_p); G.sun.position.copy(_p).addScaledVector(L, 150);
   // sis
-  const f = G.scene.fog, far = (G.gfx?.view || 420) * (gal ? 1 : lerp(1, 0.55, A.storm)); f.color.copy(u.hor.value); if (gal) f.color.set('#1c1048'); f.color.lerp(tmp.set('#2a1c5a'), A.cave * 0.9);
+  const f = G.scene.fog, far = (G.gfx?.view || 420) * (gal ? 1 : lerp(1, 0.55, A.storm)); if (gal) u.hor.value.set('#33206e'); f.color.copy(u.hor.value); f.color.lerp(tmp.set('#2a1c5a'), A.cave * 0.9);
   f.near = lerp(far * 0.25, 18, A.cave); f.far = lerp(far, 130, A.cave);
   // bulutlar
   const cl = 1 - gal; G.cloudMat.emissiveIntensity = lerp(0.07, 0.3, lum) * (1 - A.storm * 0.6); G.cloudMat.color.setScalar(1 - A.storm * 0.45);

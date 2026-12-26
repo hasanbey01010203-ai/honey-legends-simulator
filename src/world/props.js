@@ -1,19 +1,20 @@
 // Dunya yerlesimi: tum sabit objeler InstancedMesh (hucre x model) + LOD
 import * as THREE from 'three';
-import { G, rng, noise, fbm, smooth } from '../core/state.js';
-import { geo, models, MAT_WORLD, MAT_SWAY, clone } from '../core/assets.js';
-import { terrainY, pathAt, slopeAt, grassAt, clearGrass, VOLC, LAVA } from './terrain.js';
+import { G, rng, noise, fbm, smooth, emit } from '../core/state.js';
+import { geo, models, MAT_WORLD, MAT_SWAY, clone, makeMat } from '../core/assets.js';
+import { terrainY, pathAt, slopeAt, grassAt, clearGrass, VOLC, LAVA, GDUZ, DENIZ } from './terrain.js';
 import { buildBalon } from './balon.js';
 import { circle, box, solids, groundAt } from './physics.js';
 import { BOSSES } from '../data/bosses.js';
-import { ZONES, TARLA, ARENA, ZBY, BRIDGES, SKYBR, ISLANDS, ISL_R } from '../data/zones.js';
+import { ZONES, TARLA, ARENA, ZBY, BRIDGES, SKYBR, ISLANDS, ISL_R, ADALAR, HEYKEL, UPDRAFTS, adaVar } from '../data/zones.js';
 import { PLACES, NCOMB } from '../data/places.js';
 import { RACES, NPCS, CHESTS } from '../data/content.js';
 
 const items = new Map(), CELL = 84, R = rng(1234);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const SMALL = /^(bush|fern|reed|lily|fence|shroom_mini|stone_lamp|bench|barrel|crate|sign|rock_|crystal_|stalag|pk_|d_|bush)/, SWAY = /^(tree_|bush|fern|reed|sunflower_big|daisy_big)/;
-export function put(n, x, y, z, ry = 0, s = 1, rx = 0) { const k = `${n}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; (items.get(k) || items.set(k, []).get(k)).push([x, y, z, ry, s, rx]); }
+let ada = ''; // gizli adanin esyalari ayri kumede durur, ada bulunana kadar uzaktan cizilmez
+export function put(n, x, y, z, ry = 0, s = 1, rx = 0) { const k = `${n}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}|${ada}`; (items.get(k) || items.set(k, []).get(k)).push([x, y, z, ry, s, rx]); }
 const P = (n, x, z, ry = 0, s = 1, dy = 0) => { const y = terrainY(x, z) + dy; put(n, x, y, z, ry, s); return y; };
 export const lamp = (x, y, z, c, a, i, p) => (G.lamps ||= []).push({ x, y, z, c, a, i, p });
 
@@ -79,24 +80,22 @@ export function buildWorld() {
     put('rock_arch', 25, -1, -243, 0, 1); for (const s of [-1, 1]) { circle(25 + s * 11.6, -243, 5.8, -5, 26, { wall: 1 }); circle(25 + s * 11, -249, 6, -5, 30, { wall: 1 }); }
     for (const [x, z, n] of [[14, -276, 'column'], [36, -276, 'column'], [8, -288, 'column_b'], [42, -288, 'column'], [10, -302, 'column'], [41, -302, 'column_b']]) { const y = P(n, x, z, R() * 6); solidOf(n, x, y, z, 1); reserve(x, z, 2); lamp(x, y + 5, z, '#7affd0', 1, 30); } for (const x of [14, 36]) { const y = P('bee_statue', x, -309, 0); solidOf('bee_statue', x, y, -309, 1); reserve(x, -309, 2.4); } }
   // ---- Adalar
-  for (const s of ISLANDS) { put((s.b || (s.g ? 'gisl_' : 'isl_')) + s.s, s.x, s.y, s.z, R() * 6); circle(s.x, s.z, ISL_R[s.s] * 0.97, s.y - (s.s === 'l' ? 9 : 4), s.y, { floor: 0, isl: 1 }); }
+  for (const s of ISLANDS) { ada = s.ada || ''; put((s.b || (s.g ? 'gisl_' : 'isl_')) + s.s, s.x, s.y, s.z, R() * 6); circle(s.x, s.z, ISL_R[s.s] * 0.97, s.y - (s.s === 'l' ? 9 : 4), s.y, { floor: 0, isl: 1 }); } ada = '';
   SKYBR.forEach(bridge);
   const onIsl = (n, s, a, r, sc = 1, ry) => { const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; put(n, x, s.y - 0.05, z, ry ?? R() * 6, sc); solidOf(n, x, s.y, z, sc); };
   const near = (s, a) => SKYBR.some(b => [b.a, b.b].some(e => { const x = s.x + Math.cos(a) * ISL_R[s.s], z = s.z + Math.sin(a) * ISL_R[s.s]; return Math.hypot(e[0] - x, e[2] - z) < 5.5; }));
-  for (const s of ISLANDS) { const r = ISL_R[s.s], n = { l: 15, m: 6, s: 2 }[s.s], T = s.t || (s.g ? ['tree_galaxy', 'crystal_p', 'crystal_b', 'tree_galaxy'] : ['tree_cloud', 'tree_birch', 'tree_cloud', 'rock_b', 'tree_round']); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + 0.2; if (near(s, a)) continue; onIsl(T[i % T.length], s, a, r * (s.s === 'l' ? 0.87 : 0.78), 0.7 + R() * 0.45); } for (let i = 0; i < n * 3.2; i++) { const a = R() * 6.283; if (near(s, a)) continue; onIsl(s.g ? 'shroom_mini' : ['bush_fl', 'fern', 'bush', 'fern'][i % 4], s, a, r * (s.s === 'l' ? 0.8 + R() * 0.13 : 0.55 + R() * 0.35), 0.55 + R() * 0.5); } }
-  const gx = ZBY.galaksi; put('planet', gx.x - 130, 150, gx.z - 170, 0.4, 3.4); put('planet', gx.x + 210, 120, gx.z + 60, 2, 2); put('moonlet', gx.x + 60, 142, gx.z + 110, 0, 3); put('moonlet', gx.x - 100, 84, gx.z + 70, 1, 2.2); put('moonlet', gx.x + 30, 74, gx.z - 60, 1, 1.6);
-  for (const s of [ISLANDS[8], ISLANDS[9]]) for (let i = 0; i < 5; i++) lamp(s.x + Math.cos(i * 1.25) * 20, s.y + 4, s.z + Math.sin(i * 1.25) * 20, i % 2 ? '#8affea' : '#d08aff', 1, 60);
+  for (const s of ISLANDS) { ada = s.ada || ''; const r = ISL_R[s.s], n = { l: 15, m: 6, s: 2 }[s.s], T = s.t || (s.g ? ['tree_galaxy', 'crystal_p', 'crystal_b', 'tree_galaxy'] : ['tree_cloud', 'tree_birch', 'tree_cloud', 'rock_b', 'tree_round']); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + 0.2; if (near(s, a) || UPDRAFTS.some(q => q.ada && q.ada === s.ada && Math.hypot(q.x - s.x - Math.cos(a) * r, q.z - s.z - Math.sin(a) * r) < 9)) continue; onIsl(T[i % T.length], s, a, r * (s.s === 'l' ? 0.87 : 0.78), 0.7 + R() * 0.45); } for (let i = 0; i < n * 3.2; i++) { const a = R() * 6.283; if (near(s, a)) continue; onIsl(s.g ? 'shroom_mini' : ['bush_fl', 'fern', 'bush', 'fern'][i % 4], s, a, r * (s.s === 'l' ? 0.8 + R() * 0.13 : 0.55 + R() * 0.35), 0.55 + R() * 0.5); } } ada = '';
   // portal
   const por = (x, y, z, ry, id) => { put('portal', x, y, z, ry); (G.spots ||= []).push({ x, y, z, r: 3.6, id, portal: 1 }); lamp(x, y + 4, z, '#a86bff', 1, 60); };
   por(-152, 110, 214, Math.PI, 'portal_galaksi'); por(1000, 100, 1062.5, Math.PI, 'portal_gok');
   // boss sunaklari
-  for (const q of BOSSES) { const [x, z] = q.altar, y = q.altar[0] > 700 || ZBY[q.zone].sky ? groundAt(x, z, 108, 99) : terrainY(x, z); put('altar', x, y, z, 0, 1.2); circle(x, z, 2.5, y - 1, y + 0.5, { floor: 1 }); circle(x, z, 0.7, y, y + 2.4); reserve(x, z, q.en || q.son || q.yer ? 12 : 7); lamp(x, y + 3, z, q.son ? '#b04aff' : '#ff4a6a', 1, 50); (G.spots ||= []).push({ x, y, z, r: 4.5, id: 'boss_' + q.id, boss: q.id, zone: q.zone }); }
+  for (const q of BOSSES) { const [x, z] = q.altar, y = ZBY[q.zone].sky ? groundAt(x, z, ZBY[q.zone].y + 8, 9) : terrainY(x, z); ada = ZBY[q.zone].gizli ? q.zone : ''; put('altar', x, y, z, 0, 1.2); circle(x, z, 2.5, y - 1, y + 0.5, { floor: 1 }); circle(x, z, 0.7, y, y + 2.4); reserve(x, z, q.en || q.son || q.yer ? 12 : 7); lamp(x, y + 3, z, q.son ? '#b04aff' : '#ff4a6a', 1, 50); (G.spots ||= []).push({ x, y, z, r: 4.5, id: 'boss_' + q.id, boss: q.id, zone: q.zone, ada }); } ada = '';
   // yaris platformlari ve bayraklari
   for (const r of RACES) { const [x, z] = r.start, y = r.sy ?? terrainY(x, z); r.sy = y; put('flag', x + 1.6, y, z, 0); put('honey_pad', x, y - 0.1, z, 0, 0.8); circle(x, z, 1.7, y - 1, y + 0.15, { floor: 1 }); reserve(x, z, 3); G.spots.push({ x, y, z, r: 3, id: 'race_' + r.id, race: r }); r.plats?.forEach(p => { put('pk_plat', p[0], p[1], p[2], R() * 3); circle(p[0], p[2], 1.85, p[1] - 0.7, p[1], { nocam: 1 }); }); }
   for (const n of NPCS) reserve(n.x, n.z, 2.2); for (const c of CHESTS) reserve(c.x, c.z, 1.6);
 
   for (const t of TARLA) reserve(t.field.x, t.field.z, t.field.r + 1);
-  for (const q of ARENA) { const y = q.sky ? q.y : terrainY(q.x, q.z); if (!q.sky) reserve(q.x, q.z, 17); for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.26, x = q.x + Math.cos(a) * 15.5, z = q.z + Math.sin(a) * 15.5; put(q.sky || i % 3 ? 'column' : 'column_b', x, q.sky ? y : terrainY(x, z) - 0.1, z, a, 1); circle(x, z, 0.7, y - 1, y + 4, { nocam: 1 }); if (i % 3 === 1) { const f = [q.x + Math.cos(a) * 17.6, q.z + Math.sin(a) * 17.6]; put('flag', f[0], q.sky ? y : terrainY(...f), f[1], -a, 1.3); } } put('altar', q.x, y, q.z, 0.4, 1.35); circle(q.x, q.z, 2.8, y - 1, y + 0.55, { floor: 1 }); circle(q.x, q.z, 0.8, y, y + 2.6); lamp(q.x, y + 3, q.z, '#ffd24a', 1, 60); G.spots.push({ x: q.x, y, z: q.z, r: 4.8, id: 'arena_' + q.id, arena: q }); }
+  for (const q of ARENA) { const y = q.sky ? q.y : terrainY(q.x, q.z); ada = q.gizli ? q.id : ''; if (!q.sky) reserve(q.x, q.z, 17); for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.26, x = q.x + Math.cos(a) * 15.5, z = q.z + Math.sin(a) * 15.5; put(q.sky || i % 3 ? 'column' : 'column_b', x, q.sky ? y : terrainY(x, z) - 0.1, z, a, 1); circle(x, z, 0.7, y - 1, y + 4, { nocam: 1 }); if (i % 3 === 1) { const f = [q.x + Math.cos(a) * 17.6, q.z + Math.sin(a) * 17.6]; put('flag', f[0], q.sky ? y : terrainY(...f), f[1], -a, 1.3); } } put('altar', q.x, y, q.z, 0.4, 1.35); circle(q.x, q.z, 2.8, y - 1, y + 0.55, { floor: 1 }); circle(q.x, q.z, 0.8, y, y + 2.6); lamp(q.x, y + 3, q.z, '#ffd24a', 1, 60); G.spots.push({ x: q.x, y, z: q.z, r: 4.8, id: 'arena_' + q.id, arena: q, ada }); } ada = '';
 
   placeLandmarks();
   // ---- Serpme bitki ortusu
@@ -115,7 +114,7 @@ export function buildWorld() {
   scatter(['bush', 'bush_fl', 'fern', 'rock_a', 'rock_b', 'daisy_big', 'fern'], 620, all, { gap: 1.1, ymax: 34, smin: 0.5, smax: 1.25 }); scatter(['rock_a', 'rock_a', 'rock_snow'], 200, all, { gap: 2.4, smin: 1, smax: 3, slope: 2.4 });
   scatter(['reed'], 210, all, { gap: 0.7, ymin: -0.8, ymax: 0.7, slope: 1, smin: 0.8, smax: 1.4 }); scatter(['rock_a', 'rock_b'], 80, all, { gap: 1.6, ymin: -1.2, ymax: 1.4, slope: 1.2, smin: 0.5, smax: 1.2 });
   for (let c = 0, t = 0; c < 80 && t < 4000; t++) { const [x, z] = all(), y = terrainY(x, z); if (y < -0.7 && y > -2.6 && free(x, z, 1.2)) { put('lily', x, 0.04, z, R() * 6, 0.7 + R() * 0.6); reserve(x, z, 1.2); c++; } }
-  hideCombs(); buildBatches();
+  hideCombs(); galaksiSus(); buildBatches();
 }
 
 // Kesif yerleri: verilen noktanin yakinindaki en duz yeri bulur, cevresini susler
@@ -135,14 +134,29 @@ function hideCombs() {
   G.combPos = L;
 }
 
+// Galaksi kitasi: ormanlar, kristal colleri, piramit, dev gezegenler, bilmece heykelleri
+function galaksiSus() {
+  for (const [x, z, r] of GDUZ) reserve(x, z, r + 1); for (const q of UPDRAFTS) if (q.ada) reserve(q.x, q.z, 7);
+  { const x = 1262, z = 1015, y = terrainY(x, z); put('temple', x, y - 0.2, z, 0); for (let i = 0; i < 5; i++) { const w = 10 - 1.7 * i; box(x, z, w, w, 0, y - 1, y + 1.95 * (i + 1) + 0.15); } box(x, z + 7.15, 2.3, 4.0, 0, y - 1, y + 10.1, { y2: y + 0.1 }); box(x, z - 0.4, 2.6, 2.6, 0, y + 9, y + 15); G.piramit = [x, y + 9.9, z - 5.4]; G.piramit[2] = z + 2.7; lamp(x, y + 13, z + 8, '#8affea', 1, 90); for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39, u = x + Math.cos(a) * 20, w = z + Math.sin(a) * 20; put(i % 3 ? 'column' : 'column_b', u, terrainY(u, w), w, a); circle(u, w, 0.8, y - 1, y + 5, { nocam: 1 }); if (i % 2) lamp(u, y + 5, w, '#c08aff', 1, 40); } }
+  HEYKEL.forEach((q, i) => { const y = terrainY(q.x, q.z); q.y = y; put('bee_statue', q.x, y, q.z, Math.atan2(1000 - q.x, 1062 - q.z)); circle(q.x, q.z, 1.4, y - 1, y + 4.6); for (const s of [-1, 1]) { put('stone_lamp', q.x + s * 2.6, terrainY(q.x + s * 2.6, q.z), q.z, 0); lamp(q.x + s * 2.6, y + 2, q.z, '#8affea', 1, 34); } G.spots.push({ x: q.x, y, z: q.z, r: 4.6, id: 'heykel_' + q.ada, place: 1, label: () => 'Heykeli dinle', fn: () => G.heykel(q) }); });
+  // taht: en yuksek doruklardan biri
+  { let b = null; for (let x = 800; x < 1480; x += 4) for (let z = 660; z < 1340; z += 4) { if (Math.hypot(x - 962, z - 1222) < 125 || Math.hypot(x - 1335, z - 835) < 120 || Math.hypot(x - 1132, z - 716) < 130) continue; const y = terrainY(x, z) - slopeAt(x, z) * 14; if (!b || y > b[3]) b = [x, terrainY(x, z), z, y]; } G.tahtYer = b.slice(0, 3); reserve(b[0], b[2], 4); for (let i = 0; i < 6; i++) { const a = i * 1.047, x = b[0] + Math.cos(a) * 4.4, z = b[2] + Math.sin(a) * 4.4; put('crystal_b', x, terrainY(x, z) - 0.3, z, a, 0.8); } }
+  for (const [x, y, z, s, n] of [[820, 330, 720, 7, 'planet'], [1500, 300, 1060, 4.4, 'planet'], [1190, 250, 1330, 8, 'moonlet'], [900, 270, 1330, 5, 'moonlet'], [1290, 340, 660, 6, 'moonlet']]) put(n, x, y, z, x, s);
+  put('moonlet', 1300, terrainY(1300, 1100) + 2, 1100, 1, 3.4); circle(1300, 1100, 7.2, 60, terrainY(1300, 1100) + 9); reserve(1300, 1100, 9); // kratere dusmus ay
+  const hep = () => [785 + R() * 710, 645 + R() * 710], cim = v => () => { let p; for (let i = 0; i < 9; i++) { p = hep(); if (v ? grassAt(...p) > 0.5 : grassAt(...p) < 0.3) return p; } return p; }, o = { ymin: DENIZ + 3, ymax: 400 };
+  scatter(['tree_galaxy', 'tree_galaxy', 'shroom_teal', 'tree_galaxy'], 420, cim(1), { ...o, gap: 2.8, smin: 0.8, smax: 1.9, slope: 0.7 }); scatter(['tree_sakura', 'tree_sakura2', 'shroom_purple'], 130, cim(1), { ...o, gap: 3, smin: 0.8, smax: 1.5 });
+  scatter(['crystal_p', 'crystal_b', 'crystal_p'], 260, cim(0), { ...o, gap: 1.7, smin: 0.7, smax: 2.6, slope: 1.1 }); scatter(['crystal_b', 'crystal_p'], 26, cim(0), { ...o, gap: 2.4, smin: 4, smax: 7.5, slope: 0.9, tilt: 0.12 });
+  scatter(['shroom_mini', 'shroom_mini', 'bush_fl', 'crystal_b'], 420, cim(1), { ...o, gap: 0.9, smin: 0.5, smax: 1.4 }); scatter(['rock_a', 'rock_b', 'stalag'], 260, hep, { ...o, gap: 1.8, smin: 0.9, smax: 3, slope: 1.6 });
+  for (let i = 0, c = 0; i < 900 && c < 46; i++) { const [x, z] = hep(), y = terrainY(x, z); if (y < DENIZ + 6) continue; if (R() < 0.5) { lamp(x, y + 3, z, ['#8affea', '#c08aff', '#ff8af0'][c % 3], 1, 46); c++; } }
+}
 function buildBatches() {
   G.batches = []; let inst = 0;
   for (const [k, L] of items) {
-    const n = k.split('|')[0], hi = geo(n), lo = models[n + '_lod']?.geometry, small = SMALL.test(n), mat = SWAY.test(n) ? MAT_SWAY : MAT_WORLD; inst += L.length;
+    const n = k.split('|')[0], hi = geo(n), lo = models[n + '_lod']?.geometry, small = SMALL.test(n), mat = /^(planet|moonlet)/.test(n) && L[0][1] > 200 ? (G.gokMat ||= Object.assign(makeMat(), { fog: false })) : SWAY.test(n) ? MAT_SWAY : MAT_WORLD; inst += L.length;
     const mk = g => { const m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((q, i) => { const s = q[4]; _m.compose(_p.set(q[0], q[1], q[2]), _q.setFromEuler(_e.set(q[5], q[3], 0, 'YXZ')), Array.isArray(s) ? _s.set(...s) : _s.setScalar(s)); m.setMatrixAt(i, _m); }); m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); if (small) m.layers.set(1); m.matrixAutoUpdate = false; G.scene.add(m); return m; };
     const a = mk(hi), b = lo ? mk(lo) : null, big = /cave|planet|moonlet|isl_|temple|rock_arch|balloon|hive_base|lm_/.test(n), sp = a.boundingSphere;
     if (b) b.castShadow = false; if (/^(fern|lily|reed|shroom_mini)/.test(n)) a.castShadow = false;
-    G.batches.push({ a, b, c: sp.center, r: sp.radius, near: big ? 1e9 : small ? 60 : 85, far: big ? 1e9 : small ? 150 : 480 });
+    G.batches.push({ ada: ADALAR.find(q => q.id === k.split('|')[3]), a, b, c: sp.center, r: sp.radius, near: big ? 1e9 : small ? 60 : 85, far: big ? 1e9 : small ? 150 : 480 });
   }
   items.clear(); G.instCount = inst;
 }
@@ -150,6 +164,7 @@ let tm = 0;
 export function updateProps(dt) {
   if (G.blades) { G.blades.rotation.z += dt * 0.7 * G.windV; G.blades2.rotation.z += dt * 0.8 * G.windV; }
   if ((tm -= dt) > 0) return; tm = 0.2; const c = G.camera.position, L = G.gfx.lod;
-  for (const b of G.batches) { const d = Math.hypot(b.c.x - c.x, b.c.y - c.y, b.c.z - c.z) - b.r; const v = d < b.far * L, h = !b.b || d < b.near * L; b.a.visible = v && h; if (b.b) b.b.visible = v && !h; }
+  for (const a of ADALAR) { const d = Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z), v = adaVar(G.save, a.id); if (d < 26 && !v && c.x > 700) { G.save.ada[a.id] = 1; if (a.id === 'efsane') G.adaBuldu?.(a); } const g = d < (v ? 240 : 82); if (g && !a.acik && !v && G.started) emit('adaGor', a); a.acik = g; } const gal = c.x > 700;
+  for (const b of G.batches) { if (b.c.x > 700 !== gal || b.ada && !b.ada.acik) { b.a.visible = false; if (b.b) b.b.visible = false; continue; } const d = Math.hypot(b.c.x - c.x, b.c.y - c.y, b.c.z - c.z) - b.r; const v = d < b.far * L, h = !b.b || d < b.near * L; b.a.visible = v && h; if (b.b) b.b.visible = v && !h; }
   if (G.vents && G.zone?.id === 'volkan') G.smoke = true;
 }

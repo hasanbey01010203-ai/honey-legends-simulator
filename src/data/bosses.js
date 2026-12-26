@@ -18,9 +18,9 @@ export const BOSS = {
   balcanavari: { n: 'Bal Canavarı', c: '#ffb52e', r: 2.5, h: 4.6, hp: 1.2, en: 'slime', sc: 3.6, tac: 'mask_4', tint: '#ffb52e', atk: ['pools', 'leap', 'spiral', 'nova'], zone: 'papatya', yer: 'gelincik', i: 2 },
   mantarbaba: { n: 'Mantar Baba', c: '#ff6a5a', r: 2.6, h: 5.2, hp: 1.2, en: 'shroom', sc: 3.6, atk: ['rain', 'pound', 'pools', 'cross'], zone: 'mantar', yer: 'sumbul', i: 4 },
   kordev: { n: 'Kor Devi', c: '#ff5a1f', r: 2.6, h: 6.2, hp: 1.6, md: 'golem', sc: 1.1, tint: '#ff7a4a', atk: ['boulder', 'pound', 'spikes', 'rain', 'cross'], zone: 'volkan', yer: 'kor', i: 7.4 },
-  jole: { n: 'Jöle Kral', c: '#ff8ad8', r: 2.9, h: 5.4, hp: 2, en: 'slime', sc: 4.2, tac: 'mask_6', tint: [1, 0.5, 26], atk: ['leap', 'spiral', 'pools', 'nova', 'leap'], zone: 'seker', altar: [1131, 1000], R: 12, i: 10.5 },
-  yarasa: { n: 'Gece Kanadı', c: '#8ab0ff', r: 2.8, h: 5.6, hp: 2.1, fly: 0.9, en: 'bat', sc: 4, tac: 'mask_12', tint: '#9ab4ff', atk: ['charge', 'fan', 'spiral', 'rain', 'cross'], zone: 'gece', altar: [1131, 1074], R: 12, i: 11 },
-  kutsal: { n: 'Kutsal Kraliçe', c: '#ffe88a', r: 3, h: 7, hp: 2.4, fly: 1, md: 'wasp', sc: 1.45, tac: 'mask_14', tint: '#ffe9a0', atk: ['spiral', 'cross', 'fan', 'nova', 'charge', 'rain'], zone: 'kutsal', altar: [1084, 1074], R: 12, i: 11.5 },
+  jole: { n: 'Jöle Kral', c: '#ff8ad8', r: 2.9, h: 5.4, hp: 2, en: 'slime', sc: 4.2, tac: 'mask_6', tint: [1, 0.5, 26], atk: ['leap', 'spiral', 'pools', 'nova', 'leap'], zone: 'seker', altar: [1321, 835], R: 12, i: 10.5 },
+  yarasa: { n: 'Gece Kanadı', c: '#8ab0ff', r: 2.8, h: 5.6, hp: 2.1, fly: 0.9, en: 'bat', sc: 4, tac: 'mask_12', tint: '#9ab4ff', atk: ['charge', 'fan', 'spiral', 'rain', 'cross'], zone: 'gece', altar: [1431, 1238], R: 12, i: 11 },
+  kutsal: { n: 'Kutsal Kraliçe', c: '#ffe88a', r: 3, h: 7, hp: 2.4, fly: 1, md: 'wasp', sc: 1.45, tac: 'mask_14', tint: '#ffe9a0', atk: ['spiral', 'cross', 'fan', 'nova', 'charge', 'rain'], zone: 'kutsal', altar: [976, 1222], R: 12, i: 11.5 },
   karanlik: { n: 'Karanlık Kraliçe', c: '#b04aff', r: 3.2, h: 7.5, hp: 4, fly: 1, md: 'wasp', sc: 1.5, tac: 'mask_6', tint: '#6a3a9a', atk: ['spiral', 'charge', 'cross', 'rain', 'nova', 'leap', 'fan', 'spikes'], zone: 'vadi', altar: [-47, 19], i: 11, R: 14, son: 1 },
 };
 for (const k in BOSS) { const b = BOSS[k], z = ZBY[b.zone]; b.id = k; const t = b.yer && ZBY[b.yer]; b.altar ||= t ? [t.x + 12, t.z] : z.altar; b.i ??= z.i; b.R ||= t ? 14 : 19; b.need = t ? t.need : z.need; }

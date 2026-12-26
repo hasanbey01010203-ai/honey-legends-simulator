@@ -11,9 +11,9 @@ export const ZONES = [
   { id: 'gok', name: 'Gökyüzü Adaları', x: -150, z: 160, r: 74, y: 95, need: 23, val: 230, icon: '☁️', field: { x: -150, z: 160, r: 19 }, fl: ['#ffffff', '#a8d8ff', '#ffc4ee'], enemy: 'cloud', g1: '#5aa838', g2: '#a8dc58', fog: '#d4ecff', amb: 'spark', sky: true, spawn: [-105, 128, 90] },
   { id: 'tapinak', name: 'Gizli Antik Tapınak', x: 25, z: -302, r: 34, y: 6, need: 25, val: 420, icon: '🗿', field: { x: 25, z: -290, r: 17 }, fl: ['#ffe07a', '#7affd0', '#ffa0c8'], enemy: 'guard', g1: '#2f6a4a', g2: '#6ab88a', fog: '#a8d8c8', amb: 'fire', secret: true, spawn: [25, -268] },
   { id: 'galaksi', name: 'Galaksi Dünyası', x: 1000, z: 1000, r: 130, y: 100, need: 28, val: 850, icon: '🌌', field: { x: 1000, z: 1000, r: 20 }, fl: ['#ffe88a', '#8affea', '#ff8af0'], enemy: 'alien', boss: 'dragon', altar: [1070, 1000], g1: '#4a2ab8', g2: '#8a5af0', fog: '#2a1a5a', amb: 'star', sky: true, spawn: [1000, 1062, 100] },
-  { id: 'seker', name: 'Şeker Diyarı', x: 1145, z: 1000, r: 34, y: 110, need: 31, val: 1700, gi: 10.5, icon: '🍭', field: { x: 1147, z: 1000, r: 18 }, fl: ['#ff9ad8', '#8affd8', '#ffe07a'], flm: 'sakura', enemy: 'slime', ren: [1, 0.5, 26], g1: '#e88ac0', g2: '#ffc0e0', fog: '#5a2a6a', amb: 'petal', sky: true, spawn: [1125, 1008, 110] },
-  { id: 'gece', name: 'Ay Bahçesi', x: 1145, z: 1074, r: 34, y: 116, need: 34, val: 3400, gi: 11, icon: '🌙', field: { x: 1147, z: 1076, r: 18 }, fl: ['#c8d8ff', '#8a9aff', '#f0f4ff'], flm: 'buz', enemy: 'bat', ren: '#8ab0ff', g1: '#3a4a9a', g2: '#7a8ae0', fog: '#1a2050', amb: 'star', sky: true, spawn: [1138, 1054, 116] },
-  { id: 'kutsal', name: 'Kutsal Bahçe', x: 1070, z: 1074, r: 34, y: 122, need: 38, val: 7000, gi: 11.5, icon: '✨', field: { x: 1068, z: 1076, r: 18 }, fl: ['#ffe88a', '#ffffff', '#ffb0e0'], flm: 'tapinak', enemy: 'guard', ren: '#ffe08a', g1: '#8ab84a', g2: '#e8e08a', fog: '#5a4a6a', amb: 'spark', sky: true, spawn: [1090, 1066, 122] },
+  { id: 'seker', name: 'Şeker Diyarı', x: 1335, z: 835, r: 34, y: 170, need: 31, val: 1700, gi: 10.5, icon: '🍭', field: { x: 1337, z: 835, r: 18 }, fl: ['#ff9ad8', '#8affd8', '#ffe07a'], flm: 'sakura', enemy: 'slime', ren: [1, 0.5, 26], g1: '#e88ac0', g2: '#ffc0e0', fog: '#5a2a6a', amb: 'petal', sky: true, gizli: 1, spawn: [1315, 843, 170] },
+  { id: 'gece', name: 'Ay Bahçesi', x: 1445, z: 1238, r: 34, y: 150, need: 34, val: 3400, gi: 11, icon: '🌙', field: { x: 1447, z: 1240, r: 18 }, fl: ['#c8d8ff', '#8a9aff', '#f0f4ff'], flm: 'buz', enemy: 'bat', ren: '#8ab0ff', g1: '#3a4a9a', g2: '#7a8ae0', fog: '#1a2050', amb: 'star', sky: true, gizli: 1, spawn: [1438, 1218, 150] },
+  { id: 'kutsal', name: 'Kutsal Bahçe', x: 962, z: 1222, r: 34, y: 232, need: 38, val: 7000, gi: 11.5, icon: '✨', field: { x: 960, z: 1224, r: 18 }, fl: ['#ffe88a', '#ffffff', '#ffb0e0'], flm: 'tapinak', enemy: 'guard', ren: '#ffe08a', g1: '#8ab84a', g2: '#e8e08a', fog: '#5a4a6a', amb: 'spark', sky: true, gizli: 1, spawn: [982, 1214, 232] },
 ];
 // Ek tarlalar: yeryuzunde bolgelerin arasina dagilmis, yaninda kendi bossu olan yerler
 export const TARLA = [
@@ -26,7 +26,7 @@ export const TARLA = [
 export const ARENA = [
   { id: 'caylak', name: 'Çaylak Arenası', x: -34, z: 138, y: 5, need: 3, i: 1, hk: 0.3, L: ['ugur', 'tirtil', 'cekirge'], egg: 1, j: 3 },
   { id: 'usta', name: 'Usta Arenası', x: 104, z: -96, y: 15, need: 13, i: 5, hk: 0.3, L: ['spider', 'yengec', 'beetle', 'mantarbaba'], egg: 3, j: 6 },
-  { id: 'efsane', name: 'Efsane Arenası', x: 1145, z: 926, y: 110, need: 32, i: 10.5, hk: 0.3, L: ['golem', 'scorpion', 'muhafiz', 'gozcu', 'dragon'], egg: 6, j: 10, sky: true },
+  { id: 'efsane', name: 'Efsane Arenası', x: 1132, z: 716, y: 146, need: 32, i: 10.5, hk: 0.3, L: ['golem', 'scorpion', 'muhafiz', 'gozcu', 'dragon'], egg: 6, j: 10, sky: true, gizli: 1 },
 ];
 export const DUZ = [...TARLA.map(t => ({ ...t, r: 20 })), ...ARENA.filter(a => !a.sky).map(a => ({ ...a, r: 17, arena: 1 }))];
 ZONES.forEach((z, i) => (z.i = i));
@@ -56,13 +56,27 @@ export const BRIDGES = [
 // Gokyuzu ve galaksi adalari [x,y,z,boy]
 export const ISLANDS = [
   { x: -150, y: 95, z: 160, s: 'l' }, { x: -105, y: 90, z: 128, s: 'm' }, { x: -196, y: 101, z: 184, s: 'm' }, { x: -152, y: 110, z: 214, s: 'm' }, { x: -92, y: 97, z: 176, s: 's' }, { x: -178, y: 104, z: 128, s: 's' }, { x: -206, y: 112, z: 142, s: 's' }, { x: -120, y: 116, z: 226, s: 's' },
-  { x: 1000, y: 100, z: 1000, s: 'l', g: 1 }, { x: 1070, y: 104, z: 1000, s: 'l', g: 1 }, { x: 1000, y: 100, z: 1056, s: 'm', g: 1 }, { x: 938, y: 106, z: 985, s: 'm', g: 1 }, { x: 1000, y: 110, z: 938, s: 'm', g: 1 }, { x: 958, y: 114, z: 945, s: 's', g: 1 }, { x: 1040, y: 112, z: 950, s: 's', g: 1 }, { x: 944, y: 102, z: 1040, s: 's', g: 1 },
-  { x: 1145, y: 110, z: 1000, s: 'l', g: 1, b: 'isl_', t: ['d_candy', 'tree_sakura', 'd_candy', 'tree_sakura2', 'shroom_red'] }, { x: 1145, y: 116, z: 1074, s: 'l', g: 1, t: ['tree_snow', 'crystal_b', 'stone_lamp', 'tree_galaxy', 'crystal_ice'] }, { x: 1070, y: 122, z: 1074, s: 'l', g: 1, b: 'isl_', t: ['tree_sakura', 'stone_lamp', 'tree_cloud', 'column', 'tree_birch'] }, { x: 1145, y: 110, z: 926, s: 'l', g: 1, t: ['column', 'crystal_p', 'column', 'flag', 'column_b'] },
+  { x: 1335, y: 170, z: 835, s: 'l', g: 1, ada: 'seker', b: 'isl_', t: ['d_candy', 'tree_sakura', 'd_candy', 'tree_sakura2', 'shroom_red'] }, { x: 1445, y: 150, z: 1238, s: 'l', g: 1, ada: 'gece', t: ['tree_snow', 'crystal_b', 'stone_lamp', 'tree_galaxy', 'crystal_ice'] }, { x: 962, y: 232, z: 1222, s: 'l', g: 1, ada: 'kutsal', b: 'isl_', t: ['tree_sakura', 'stone_lamp', 'tree_cloud', 'column', 'tree_birch'] }, { x: 1132, y: 146, z: 716, s: 'l', g: 1, ada: 'efsane', t: ['column', 'crystal_p', 'column', 'flag', 'column_b'] },
 ];
 export const ISL_R = { s: 5, m: 11, l: 25 };
 export const SKYBR = [
-  { a: [1094.6, 103.9, 1000], b: [1120.4, 109.9, 1000], m: 'bridge_star' }, { a: [1145, 109.9, 1024.6], b: [1145, 115.9, 1049.4], m: 'bridge_star' }, { a: [1120.4, 115.9, 1074], b: [1094.6, 121.9, 1074], m: 'bridge_star' }, { a: [1145, 109.9, 975.4], b: [1145, 109.9, 950.6], m: 'bridge_star' },
   { a: [-129.8, 94.9, 145.4], b: [-114, 89.9, 134.4], m: 'bridge_sky' }, { a: [-172, 94.9, 171.5], b: [-186.6, 100.9, 178.8], m: 'bridge_sky' }, { a: [-150.8, 94.9, 184.6], b: [-151.6, 109.9, 203.6], m: 'bridge_sky' },
-  { a: [1024.6, 99.9, 1000], b: [1045.4, 103.9, 1000], m: 'bridge_star' }, { a: [1000, 99.9, 1024.6], b: [1000, 99.9, 1045.4], m: 'bridge_star' }, { a: [975.5, 99.9, 994], b: [948.6, 105.9, 987.6], m: 'bridge_star' }, { a: [1000, 99.9, 975.4], b: [1000, 109.9, 948.6], m: 'bridge_star' },
 ];
-export const UPDRAFT = { x: -92, z: 106, r: 3.4, top: 104 };
+// Yukari hava akimlari. ada: hangi gizli adaya cikar; tabani arazi yuksekligidir
+export const UPDRAFTS = [
+  { x: -92, z: 106, r: 3.4, top: 104, need: 23 },
+  { x: 1306, z: 835, r: 3.4, top: 180, need: 31, ada: 'seker' }, { x: 1416, z: 1238, r: 3.4, top: 160, need: 34, ada: 'gece' }, { x: 991, z: 1222, r: 3.4, top: 242, need: 38, ada: 'kutsal' }, { x: 1103, z: 716, r: 3.4, top: 156, need: 32, ada: 'efsane' },
+];
+export const UPDRAFT = UPDRAFTS[0];
+// Gizli adalar: bulunana kadar haritada ve uzaktan gorunmez; heykeller yerlerini bilmeceyle anlatir
+export const ADALAR = [
+  { id: 'seker', ad: 'Şeker Diyarı', x: 1335, y: 170, z: 835 }, { id: 'gece', ad: 'Ay Bahçesi', x: 1445, y: 150, z: 1238 }, { id: 'kutsal', ad: 'Kutsal Bahçe', x: 962, y: 232, z: 1222 }, { id: 'efsane', ad: 'Efsane Arenası', x: 1132, y: 146, z: 716 },
+];
+export const HEYKEL = [
+  { x: 1021, z: 1047, y: 100, ada: 'efsane', s: ['Yerin yarıldığı yerde aşağı in.', 'Kılıç sesleri yarığın en dibinden yükselir.'] },
+  { x: 1176, z: 1078, ada: 'seker', s: ['Sivri dağlar el ele tutuşmuş, ortalarında tatlı bir koku saklıyor.', 'Kapıları sana değil, denize bakar.'] },
+  { x: 1236, z: 1178, ada: 'gece', s: ['Kara bittiğinde yürümeyi bırakma.', 'Yıldız denizinde ince bir yol var; acele eden suya düşer.'] },
+  { x: 898, z: 1016, ada: 'kutsal', s: ['Güneydeki yüksek dağın karnı boştur.', 'Döne döne çık. Tepeye değil, içine bak.'] },
+];
+export const adaVar = (s, id) => !!(s.ada[id] || s.visited[id]); // bulundu mu
+export const GALM = { x: 760, z: 620, boy: 760 }; // galaksi haritasinin kosesi ve boyu

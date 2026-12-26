@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, rng, clamp, rand, emit } from '../core/state.js';
 import { geo, MAT_FLOWER, clone } from '../core/assets.js';
-import { ZONES, TARLA } from '../data/zones.js';
+import { ZONES, TARLA, ADALAR } from '../data/zones.js';
 import { terrainY } from './terrain.js';
 import { part, burst, ring } from './fx.js';
 export const SP = 1.55, fields = {};
@@ -28,7 +28,7 @@ export function take(f, a) { const t = Math.min(f.v, a); f.v -= t; f.F.low.add(f
 export function regrow(F, x, z, r, a = 1) { query(F, x, z, r, f => { f.v = clamp(f.v + a); F.low.add(f); }); }
 export function updateFlowers(dt) {
   const rate = 0.045 * (G.stats.regen || 1) * (G.weather?.grow || 1), P = G.player.pos;
-  for (const k in fields) { const F = fields[k], near = Math.hypot(P.x - F.x, P.z - F.z0) < 260 && Math.abs(P.y - F.z.y) < 130; F.m.visible = near; if (!F.low.size) continue;
+  for (const k in fields) { const F = fields[k], near = Math.hypot(P.x - F.x, P.z - F.z0) < 260 && Math.abs(P.y - F.z.y) < 130 && (!F.z.gizli || ADALAR.find(a => a.id === F.z.id).acik); F.m.visible = near; if (!F.low.size) continue;
     for (const f of F.low) { f.v = Math.min(1, f.v + rate * dt); const p = f.d; f.d += (f.v - f.d) * Math.min(1, dt * 9); if (f.v >= 1 && f.d > 0.995) { f.d = 1; F.low.delete(f); } if (near && Math.abs(p - f.d) > 0.0004 || f.d === 1) write(F, f); } if (near) F.m.instanceMatrix.needsUpdate = true; }
   // Altin cicek: ozgun mekanik
   if ((G.goldT = (G.goldT ?? 14) - dt) < 0) { G.goldT = rand(22, 40) / (G.stats.goldRate || 1); const F = fieldAt(P.x, P.z, P.y); if (F && G.golds.length < 3) spawnGold(F); }
