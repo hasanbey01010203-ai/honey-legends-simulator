@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { G, rng, noise, fbm, smooth } from '../core/state.js';
 import { geo, models, MAT_WORLD, MAT_SWAY, clone } from '../core/assets.js';
 import { terrainY, pathAt, slopeAt, grassAt, clearGrass, VOLC, LAVA } from './terrain.js';
-import { circle, box, solids } from './physics.js';
+import { circle, box, solids, groundAt } from './physics.js';
+import { BOSSES } from '../data/bosses.js';
 import { ZONES, ZBY, BRIDGES, SKYBR, ISLANDS, ISL_R } from '../data/zones.js';
 import { PLACES, NCOMB } from '../data/places.js';
 import { RACES, NPCS, CHESTS } from '../data/content.js';
@@ -88,7 +89,7 @@ export function buildWorld() {
   const por = (x, y, z, ry, id) => { put('portal', x, y, z, ry); (G.spots ||= []).push({ x, y, z, r: 3.6, id, portal: 1 }); lamp(x, y + 4, z, '#a86bff', 1, 60); };
   por(-152, 110, 214, Math.PI, 'portal_galaksi'); por(1000, 100, 1062.5, Math.PI, 'portal_gok');
   // boss sunaklari
-  for (const q of ZONES) if (q.boss) { const [x, z] = q.altar, y = q.sky ? 104 : terrainY(x, z); put('altar', x, y, z, 0, 1.2); circle(x, z, 2.5, y - 1, y + 0.5, { floor: 1 }); circle(x, z, 0.7, y, y + 2.4); reserve(x, z, 7); lamp(x, y + 3, z, '#ff4a6a', 1, 50); (G.spots ||= []).push({ x, y, z, r: 4.5, id: 'boss_' + q.boss, boss: q.boss, zone: q.id }); }
+  for (const q of BOSSES) { const [x, z] = q.altar, y = ZBY[q.zone].sky ? groundAt(x, z, 108, 99) : terrainY(x, z); put('altar', x, y, z, 0, 1.2); circle(x, z, 2.5, y - 1, y + 0.5, { floor: 1 }); circle(x, z, 0.7, y, y + 2.4); reserve(x, z, q.en || q.son ? 12 : 7); lamp(x, y + 3, z, q.son ? '#b04aff' : '#ff4a6a', 1, 50); (G.spots ||= []).push({ x, y, z, r: 4.5, id: 'boss_' + q.id, boss: q.id, zone: q.zone }); }
   // yaris platformlari ve bayraklari
   for (const r of RACES) { const [x, z] = r.start, y = r.sy ?? terrainY(x, z); r.sy = y; put('flag', x + 1.6, y, z, 0); put('honey_pad', x, y - 0.1, z, 0, 0.8); circle(x, z, 1.7, y - 1, y + 0.15, { floor: 1 }); reserve(x, z, 3); G.spots.push({ x, y, z, r: 3, id: 'race_' + r.id, race: r }); r.plats?.forEach(p => { put('pk_plat', p[0], p[1], p[2], R() * 3); circle(p[0], p[2], 1.85, p[1] - 0.7, p[1], { nocam: 1 }); }); }
   for (const n of NPCS) reserve(n.x, n.z, 2.2); for (const c of CHESTS) reserve(c.x, c.z, 1.6);

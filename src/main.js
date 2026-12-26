@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import * as gP from './systems/progress.js';
+import { QUESTS as gQ, questText as gT } from './data/content.js';
 import { G, on, emit, fmt, clamp, damp } from './core/state.js';
 import { loadAssets, U } from './core/assets.js';
 import { Post, GFX } from './core/post.js';
@@ -22,9 +24,10 @@ import { buildEnemies, updateEnemies, hurtEnemy, summon } from './entities/enemi
 import { buildFun, updateFun, startEvent } from './systems/fun.js';
 import { updateRoblox } from './systems/roblox.js';
 import { buildSystems, updateSystems, setWeather, startRace, swing } from './systems/world.js';
-import { initHud, updateHud } from './ui/hud.js';
+import { initHud, updateHud, track as gW } from './ui/hud.js';
 import { initMenus, open, close } from './ui/menus.js';
 import { tickIcons } from './ui/icons.js';
+import { buildOnline, updateOnline } from './systems/online.js';
 
 const $ = s => document.querySelector(s), bar = $('#load i'), txt = $('#load span');
 const prog = (k, t) => { bar.style.width = Math.round(k * 100) + '%'; if (t) txt.textContent = t; }, tick = () => new Promise(r => setTimeout(r, 0));
@@ -38,14 +41,14 @@ function resize() { const w = innerWidth, h = innerHeight, q = G.gfx, d = device
 function autoGfx() { const gl = R.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; const kc = window.KRYZE_C; if (kc) return kc.cihaz === 'mobil' ? 'med' : kc.guc > 1 ? 'ultra' : 'high'; if (matchMedia('(pointer: coarse)').matches) return /apple gpu|adreno \(tm\) [678]|mali-g[67]|xclipse|immortalis/i.test(n) ? 'med' : 'low'; if (/intel|uhd|iris|radeon\(tm\) graphics|vega [38]/i.test(n)) return 'med'; return 'high'; }
 
 async function boot() {
-  load(); G.newAcc = ensureAcc(); R = G.renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false;
+  load(); G.newAcc = ensureAcc(); if (window.KRYZE_C?.ad) G.save.acc.name = window.KRYZE_C.ad; R = G.renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', stencil: false }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, 1, 0.15, 1000); G.camera.layers.enable(1); post = new Post(R); const kc = window.KRYZE_C; if (kc?.yeni) G.save.set.gfx = ''; const p = new URLSearchParams(location.search).get('gfx'); G.gfxId = GFX[p] ? p : GFX[G.save.set.gfx] ? G.save.set.gfx : autoGfx(); G.gfx = GFX[G.gfxId];
   await loadAssets((k, t) => prog(k * 0.55, 'Modeller yükleniyor...'));
   const steps = [['Vadi şekilleniyor...', buildTerrain], ['Güneş doğuyor...', buildSky], ['Nehirler akıyor...', buildWater], ['Evler kuruluyor...', buildWorld], ['Çiçekler açıyor...', buildFlowers], ['Polen uçuşuyor...', buildFx], ['Arılar uyanıyor...', () => { recalc(); buildPlayer(); syncBees(); buildEnemies(); }], ['Köylüler geliyor...', () => { buildSystems(); buildFun(); }]];
   for (let i = 0; i < steps.length; i++) { prog(0.55 + (i / steps.length) * 0.35, steps[i][0]); await tick(); steps[i][1](); }
   G.zone = ZONES[0]; initInput(R.domElement); initMenus(); initHud(); G.applyGfx(G.gfxId); prog(0.92, 'Işıklar ayarlanıyor...'); await tick();
   G.player.hp = G.stats.hp; if (G.isNew && !Object.keys(G.save.q.act).length) accept(nextQuest('arda')); step(0.016); try { await Promise.race([R.compileAsync(G.scene, G.camera), new Promise(r => setTimeout(r, 6000))]); } catch {}
-  prog(1, 'Hazır!'); $('#load').hidden = true; $('#sbtn').hidden = false; G.accCard(); last = performance.now(); requestAnimationFrame(loop); G.ready = true;
+  prog(1, 'Hazır!'); $('#load').hidden = true; $('#sbtn').hidden = false; G.accCard(); buildOnline(); last = performance.now(); requestAnimationFrame(loop); G.ready = true;
 }
 export function play() { if (G.started) return; initAudio(); setVol(); G.started = true; document.body.classList.add('playing'); $('#start').classList.add('out'); setTimeout(() => ($('#start').hidden = true), 700); $('#hud').hidden = false; G.camSnap = true; R.domElement.focus(); const o = offline(); if (o && o.h > 1) emit('offline', o); emit('start'); save(); }
 G.play = play;
@@ -57,7 +60,7 @@ let boy = null, last = 0, sv = 0, qt = 0, ft = 0, fn = 0, slow = 0; const camT =
 function step(dt) {
   G.dt = dt; G.time += dt; U.time.value = G.time; updatePlayer(dt);
   if (!G.started) { const a = 2.35 + Math.sin(G.time * 0.09) * 0.42, c = G.camera; c.position.set(-4 + Math.cos(a) * 34, 17 + Math.sin(a * 0.7) * 3, 34 + Math.sin(a) * 34); camT.set(-6, 6, 36); c.lookAt(camT); G.player.rig.g.visible = true; }
-  updateSystems(dt); updateFun(dt); updateRoblox(dt); updateBees(dt); updateEnemies(dt); updateFlowers(dt); convertTick(dt); tickBuffs(dt); updateSky(dt); updateProps(dt); updateGrass(); updateFx(dt);
+  updateSystems(dt); updateFun(dt); updateRoblox(dt); updateBees(dt); updateEnemies(dt); updateFlowers(dt); convertTick(dt); tickBuffs(dt); updateSky(dt); updateProps(dt); updateGrass(); updateFx(dt); updateOnline(dt);
 }
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0.001, 0.05); if (document.hidden) return; if (boy) { boy(); boy = null; } R.info.reset(); // boyut çizimden hemen önce değişir, yoksa ekran bir kare boş kalır
@@ -66,6 +69,6 @@ function loop(now) {
   fn++; ft += raw; if (ft >= 0.5) { G.fps = Math.round(fn / ft); fn = ft = 0; // dinamik cozunurluk: kare hizi duserse kademeli azalt
     if (G.save.set.auto !== false) { slow = G.fps < 48 ? slow + 1 : G.fps > 57 ? slow - 0.34 : 0; if (slow > 5 && G.prScale > 0.6) { G.prScale -= 0.1; slow = 0; boy = resize; } else if (slow > 7 && G.fps < 34 && G.prScale <= 0.61 && !G.save.set.gfx && G.gfxId !== 'low') { slow = 0; const y = { ultra: 'high', high: 'med', med: 'low' }[G.gfxId]; boy = () => G.applyGfx(y); } else if (slow < -12 && G.prScale < 1) { G.prScale = Math.min(1, G.prScale + 0.1); slow = 0; boy = resize; } } }
 }
-G.step = step; G.dbg = { on, prestige, prog: questProg, startEvent, summon, startRace, swing, PATHS, BRIDGES, SKYBR, ZONES, blocked, groundAt, terrainY, inCave, setWeather, hurtEnemy, damage, ability, syncBees, BEES, get bees() { return bees; } }; on('dress', dress); addEventListener('resize', () => G.gfx && G.camera && post && resize()); addEventListener('orientationchange', () => setTimeout(() => G.ready && resize(), 300));
+const gorev = { P: gP, Q: gQ, T: gT, W: gW }; G.step = step; G.dbg = { gorev, on, prestige, prog: questProg, startEvent, summon, startRace, swing, PATHS, BRIDGES, SKYBR, ZONES, blocked, groundAt, terrainY, inCave, setWeather, hurtEnemy, damage, ability, syncBees, BEES, get bees() { return bees; } }; on('dress', () => dress()); addEventListener('resize', () => G.gfx && G.camera && post && resize()); addEventListener('orientationchange', () => setTimeout(() => G.ready && resize(), 300));
 addEventListener('pagehide', save); addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); suspend(document.hidden); last = performance.now(); });
 boot().catch(fail);

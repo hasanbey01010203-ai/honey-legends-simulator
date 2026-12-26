@@ -32,11 +32,14 @@ export function buildPlayer() {
   const mat = makeMat(); const r = new Rig('player', mat); G.scene.add(r.g); r.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const sp = ZONES[0].spawn, s = G.save.pos; const p = { rig: r, mat, pos: new THREE.Vector3(sp[0], 6, sp[1]), vel: new THREE.Vector3(), yaw: 0, face: Math.PI, pitch: 0.32, dist: 9, cd: 9, air: 0, jumps: 0, swing: 0, hp: 100, st: {}, inv: 0, eq: {}, dash: 0, coy: 0 };
   if (s && isFinite(s[0] + s[1] + s[2])) p.pos.set(s[0], s[1] + 0.3, s[2]); if (s && s[3] !== undefined) p.yaw = s[3];
-  p.glider = new THREE.Group(); p.glider.position.y = 2.75; p.glider.visible = false; r.g.add(p.glider); p.wL = new THREE.Group(); p.wR = new THREE.Group(); p.wR.scale.x = -1; for (const w of [p.wL, p.wR]) { w.position.set(w === p.wL ? 0.12 : -0.12, 0.62, -0.34); r.t.add(w); } G.player = p; U.playerPos.value = p.pos; dress(); return p;
+  p.glider = new THREE.Group(); p.glider.position.y = 2.75; p.glider.visible = false; r.g.add(p.glider); kanatYeri(p); G.player = p; U.playerPos.value = p.pos; dress(); return p;
 }
+const kanatYeri = p => { p.wL = new THREE.Group(); p.wR = new THREE.Group(); p.wR.scale.x = -1; for (const w of [p.wL, p.wR]) { w.position.set(w === p.wL ? 0.12 : -0.12, 0.62, -0.34); p.rig.t.add(w); } };
+// Online arkadas: ayni karakter, kendi ekipmaniyla
+export function yabanci(e) { const mat = makeMat(), r = new Rig('player', mat), p = { rig: r, mat, eq: {}, st: {}, glider: new THREE.Group() }; p.glider.position.y = 2.75; p.glider.visible = false; r.g.add(p.glider); kanatYeri(p); r.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); dress(p, e); return p; }
 // Ekipman gorunumu
-export function dress() {
-  const p = G.player, r = p.rig, e = G.save.eq, set = (k, n, par, f) => { if (p.eq[k]?.n === n) return; p.eq[k]?.o.forEach(o => o.removeFromParent()); p.eq[k] = { n, o: [] }; if (!n) return; for (const [m, q, fn] of par) { const o = clone(m, k === 'wing' ? undefined : p.mat); o.position.set(0, 0, 0); fn?.(o); q.add(o); p.eq[k].o.push(o); } };
+export function dress(p = G.player, e = G.save.eq) {
+  const r = p.rig, set = (k, n, par, f) => { if (p.eq[k]?.n === n) return; p.eq[k]?.o.forEach(o => o.removeFromParent()); p.eq[k] = { n, o: [] }; if (!n) return; for (const [m, q, fn] of par) { const o = clone(m, k === 'wing' ? undefined : p.mat); o.position.set(0, 0, 0); fn?.(o); q.add(o); p.eq[k].o.push(o); } };
   set('tool', 'tool_' + e.tool, [['tool_' + e.tool, r.aR, o => { o.position.set(0, -0.72, 0.08); o.rotation.x = Math.PI / 2 - 0.25; }]]);
   set('bag', 'bag_' + e.bag, [['bag_' + e.bag, r.t, o => o.position.set(0, 0.44, -0.24)]]);
   set('mask', e.mask >= 0 ? 'mask_' + e.mask : '', [['mask_' + e.mask, r.h]]);
@@ -48,7 +51,7 @@ export function dress() {
 const v3 = new THREE.Vector3(), q3 = { x: 0, y: 0, z: 0 };
 export function teleport(x, z, y) { const p = G.player; p.pos.set(x, (y ?? groundAt(x, z, 60, 200)) + 0.4, z); if (y === undefined) p.pos.y = Math.max(terrainY(x, z), 0) + 0.4; p.vel.set(0, 0, 0); burst(p.pos.x, p.pos.y + 1, p.pos.z, 40, { c: ['#8affea', '#ffe14a', '#fff'], t: 'star', sp: 4, size: 0.5, b: 2 }); ring(p.pos.x, p.pos.y, p.pos.z, 5, '#8affea', 0.6, 2); sfx('warp'); G.camSnap = true; emit('teleport'); }
 export function toZone(z) { teleport(z.spawn[0], z.spawn[1], z.sky ? z.spawn[2] : undefined); G.player.yaw = Math.atan2(-(z.field.x - z.spawn[0]), -(z.field.z - z.spawn[1])); }
-export function damage(n, from, kb = 9) { const p = G.player; if (p.inv > 0 || p.dead) return; n = Math.max(1, n * (1 - (G.stats.armor || 0))); p.hp -= n; p.inv = 0.6; G.hurt = 0.85; G.shake = Math.max(G.shake || 0, 0.35); sfx('hurt'); emit('float', { x: p.pos.x, y: p.pos.y + 2.8, z: p.pos.z, t: '-' + Math.ceil(n), c: '#ff5a5a' }); if (from) { v3.set(p.pos.x - from.x, 0, p.pos.z - from.z).normalize(); p.vel.x += v3.x * kb; p.vel.z += v3.z * kb; p.vel.y = Math.max(p.vel.y, 5); } if (p.hp <= 0) { p.dead = 2; emit('death'); } }
+export function damage(n, from, kb = 9) { const p = G.player; if (p.inv > 0 || p.dead) return; n = Math.max(1, n * (1 - (G.stats.armor || 0))); p.hp -= n; p.inv = 0.6; if (G.boss) G.boss.hits++; G.hurt = 0.85; G.shake = Math.max(G.shake || 0, 0.35); sfx('hurt'); emit('float', { x: p.pos.x, y: p.pos.y + 2.8, z: p.pos.z, t: '-' + Math.ceil(n), c: '#ff5a5a' }); if (from) { v3.set(p.pos.x - from.x, 0, p.pos.z - from.z).normalize(); p.vel.x += v3.x * kb; p.vel.z += v3.z * kb; p.vel.y = Math.max(p.vel.y, 5); } if (p.hp <= 0) { p.dead = 2; emit('death'); } }
 
 export function updatePlayer(dt) {
   const p = G.player, S = G.stats, v = p.vel, P = p.pos; readMove(); G.autoMove?.(inp, -Math.sin(p.yaw), -Math.cos(p.yaw)); if (G.uiOpen || p.dead || !G.started) { inp.mx = inp.my = 0; inp.jumpEdge = false; }
