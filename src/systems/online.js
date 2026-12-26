@@ -19,6 +19,6 @@ export function buildOnline() {
     },
     sil(k) { if (!k.p) return; k.p.rig.g.removeFromParent(); k.p.mat.dispose(); k.p = null; },
     ekran(k) { if (!k.p?.rig.g.visible) return null; v.copy(k.p.rig.g.position); v.y += 3; const d = v.distanceTo(G.camera.position); v.project(G.camera); return v.z > 1 || d > 120 || G.uiOpen ? null : [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
-  }); S.goster(false); on('start', () => S.goster(true)); G.online = S;
+  }); S.goster(false); on('start', () => { S.goster(true); if (window.KRYZE_C?.mod === 'cok') { const a = Math.random() * 6.283, p = G.player.pos; p.x += Math.sin(a) * 2.4; p.z += Math.cos(a) * 2.4; } }); G.online = S;
 }
 export const updateOnline = dt => S?.kare(dt);
