@@ -30,6 +30,7 @@ export function fmt(n) {
   if (!isFinite(n)) return '∞';
   if (n < 0) return '-' + fmt(-n);
   if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace('.', ',') : Math.floor(n).toString();
+  if (n >= 1e3 ** SUF.length) { const u = Math.floor(Math.log10(n)); return (n / 10 ** u).toFixed(2).replace('.', ',') + 'e' + u; } // kisaltmalar bitince: 1,25e40
   const e = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)), v = n / 10 ** (e * 3);
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v).toString()).replace('.', ',') + SUF[e];
 }
