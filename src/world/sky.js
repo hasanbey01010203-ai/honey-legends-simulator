@@ -62,6 +62,12 @@ export function updateSky(dt) {
   G.sun.intensity = I + (G.flash || 0) * 5; G.hemi.intensity = H + (G.flash || 0) * 2; G.flash = Math.max(0, (G.flash || 0) - dt * 4);
   G.hemi.color.set('#d4e8ff').lerp(u.top.value, 0.35).lerp(tmp.set('#9a7aff'), Math.max(A.cave, gal * 0.7)); G.hemi.groundColor.set('#a89a68').multiplyScalar(lerp(0.45, 1, lum)).lerp(tmp.set('#4a3a9a'), Math.max(A.cave, gal));
   U.rim.value.copy(u.hor.value);
+  // gokyuzunden cevre isigi: golgeler ve parlak yuzeyler gogun rengini alir
+  if (G.gfx?.env && G.renderer) {
+    if (!G.envS) { G.envS = new THREE.Scene(); const d = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), G.sky.dome.material); d.frustumCulled = false; G.envS.add(d); G.envP = new THREE.PMREMGenerator(G.renderer); }
+    const key = gal * 9 + A.storm * 0.5; if (G.envT === undefined || Math.abs(t - G.envT) > 0.025 || Math.abs(key - G.envK) > 0.3) { G.envT = t; G.envK = key; const o = G.envR; G.envR = G.envP.fromScene(G.envS, 0.03, 0.1, 100); G.scene.environment = G.envR.texture; o?.dispose(); }
+    G.scene.environmentIntensity = 0.42 * (1 - A.cave * 0.8); G.hemi.intensity *= 0.78;
+  } else G.scene.environment = null;
   // golge kamerasi: texel'e oturt
   const r = G.shadowRange || 60, tx = (2 * r) / (G.sun.shadow.mapSize.x || 2048); _p.copy(P); _p.x = Math.round(_p.x / tx) * tx; _p.z = Math.round(_p.z / tx) * tx; _p.y = Math.round(_p.y / tx) * tx;
   G.sun.target.position.copy(_p); G.sun.position.copy(_p).addScaledVector(L, 150);

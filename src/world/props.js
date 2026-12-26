@@ -1,7 +1,7 @@
 // Dunya yerlesimi: tum sabit objeler InstancedMesh (hucre x model) + LOD
 import * as THREE from 'three';
 import { G, rng, noise, fbm, smooth } from '../core/state.js';
-import { geo, models, MAT, MAT_SWAY, clone } from '../core/assets.js';
+import { geo, models, MAT_WORLD, MAT_SWAY, clone } from '../core/assets.js';
 import { terrainY, pathAt, slopeAt, grassAt, clearGrass, VOLC, LAVA } from './terrain.js';
 import { circle, box, solids } from './physics.js';
 import { ZONES, ZBY, BRIDGES, SKYBR, ISLANDS, ISL_R } from '../data/zones.js';
@@ -30,9 +30,18 @@ function scatter(list, n, area, { gap = 2.4, smin = 0.8, smax = 1.3, slope = 0.7
 const ringA = (z, a, b) => () => { const t = R() * 6.283, r = Math.sqrt(a * a + R() * (b * b - a * a)); return [z.x + Math.cos(t) * r, z.z + Math.sin(t) * r]; };
 
 function bridge(b) {
-  const [x0, y0, z0] = b.a.length === 3 && b.m !== 'bridge' && b.m !== 'bridge_red' ? b.a : [b.a[0], b.a[2], b.a[1]], [x1, y1, z1] = b.b.length === 3 && b.m !== 'bridge' && b.m !== 'bridge_red' ? b.b : [b.b[0], b.b[2], b.b[1]];
+  let [x0, y0, z0] = b.a.length === 3 && b.m !== 'bridge' && b.m !== 'bridge_red' ? b.a : [b.a[0], b.a[2], b.a[1]], [x1, y1, z1] = b.b.length === 3 && b.m !== 'bridge' && b.m !== 'bridge_red' ? b.b : [b.b[0], b.b[2], b.b[1]];
+  // uclar karaya otursun: kiyi uzaksa ya da alcaksa kopru disari dogru uzar; adalarda uca duz bir sahanlik eklenir
+  { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
+    const fit = (x, y, z, s) => {
+      if (b.m === 'bridge_sky' || b.m === 'bridge_star') { put(b.m, x + ux * s * 0.9, y + 0.14, z + uz * s * 0.9, Math.atan2(ux, uz), [1, 1, 0.5]); return [x, y, z]; }
+      let bd = 0, by = -99; for (let d = 0; d <= 9; d += 0.5) { const g = Math.min(...[-2.3, 0, 2.3].map(o => terrainY(x + ux * s * d - uz * o, z + uz * s * d + ux * o))); if (g >= y - 0.1) { bd = d + 0.6; by = y; break; } if (g > by + 0.05) { by = g; bd = d; } }
+      for (let d = -3; d <= bd + 0.5; d += 1.5) clearGrass(x + ux * s * d, z + uz * s * d, 2.9);
+      return [x + ux * s * bd, Math.min(y, by + 0.06), z + uz * s * bd];
+    };
+    [x0, y0, z0] = fit(x0, y0, z0, -1); [x1, y1, z1] = fit(x1, y1, z1, 1); }
   const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 4)), ry = Math.atan2(dx, dz), sl = L / n, pitch = -Math.atan2(y1 - y0, L), arch = b.m === 'bridge_red' ? 2.4 : 0.6;
-  let py = y0; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, f = t => y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * arch, a = f(t0), c = f(t1), mx = x0 + dx * (t0 + t1) / 2, mz = z0 + dz * (t0 + t1) / 2; put(b.m, mx, (a + c) / 2, mz, ry, sl / 4 > 1 ? [1, 1, sl / 4 + 0.02] : 1, -Math.atan2(c - a, sl)); box(mx, mz, 2.55, sl / 2 + 0.12, ry, Math.min(a, c) - 0.6, a, { y2: c, floor: 1, nocam: 1 }); py = c; }
+  let py = y0; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, f = t => y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * arch, a = f(t0), c = f(t1), mx = x0 + dx * (t0 + t1) / 2, mz = z0 + dz * (t0 + t1) / 2; put(b.m, mx, (a + c) / 2, mz, ry, [1, 1, (Math.hypot(sl, c - a) + 0.12) / 4.0], -Math.atan2(c - a, sl)); box(mx, mz, 2.55, sl / 2 + 0.12, ry, Math.min(a, c) - 0.6, a, { y2: c, floor: 1, nocam: 1 }); py = c; }
   reserve((x0 + x1) / 2, (z0 + z1) / 2, L / 2);
 }
 
@@ -49,11 +58,11 @@ export function buildWorld() {
   { const y = P('windmill', -26, 6, 0.6); solidOf('windmill', -26, y, 6, 1); reserve(-26, 6, 5); const b = clone('windmill_blades'); b.position.set(-26 + Math.sin(0.6) * 2.9, y + 7.6, 6 + Math.cos(0.6) * 2.9); b.rotation.y = 0.6; G.scene.add(b); G.blades = b; }
   { const y = P('well', -8, 38, 0.4); solidOf('well', -8, y, 38, 1); reserve(-8, 38, 2.5); }
   for (const [x, z, ry] of [[-5, 28, 0.9], [5, 44, -1.5], [-6, 58, 1.4], [6, 67, -2.2]]) { P('bench', x, z, ry); reserve(x, z, 1.8); }
-  for (const [x, z] of [[4, 20], [-4.5, 46], [4.5, 57], [3, -6], [-20, 31], [-44, 24], [32, 36], [45, 28], [70, 19], [-70, 18], [5, -24]]) { const y = P('lamp', x, z, R() * 6); solidOf('lamp', x, y, z, 1); lamp(x, y + 3.2, z, '#ffc870', 0, 50); reserve(x, z, 1); }
+  for (const [x, z] of [[4, 20], [-4.5, 46], [4.5, 57], [3, -6], [-20, 31], [-44, 24], [32, 36], [36, 33], [70, 19], [-70, 18], [5, -24]]) { const y = P('lamp', x, z, R() * 6); solidOf('lamp', x, y, z, 1); lamp(x, y + 3.2, z, '#ffc870', 0, 50); reserve(x, z, 1); }
   for (const [x, z, n] of [[14, 46, 'barrel'], [15, 47.4, 'barrel'], [22, 45, 'crate'], [16, 63, 'crate'], [22, 55, 'barrel'], [-20, 40, 'barrel'], [-21.5, 39.6, 'crate']]) { const y = P(n, x, z, R() * 6); circle(x, z, 0.65, y - 1, y + 1.15); reserve(x, z, 1); }
   const fenceRing = (f, r, gaps) => { const n = Math.round((2 * Math.PI * r) / 3.15); for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 6.283; if (gaps.some(g => Math.abs(((a - g + 9.425) % 6.283) - 3.1416) < 0.32)) continue; const x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, y = terrainY(x, z); put('fence', x, y, z, Math.PI / 2 - a); box(x, z, 1.55, 0.14, Math.PI / 2 - a, y - 1, y + 1.05, { nocam: 1 }); } };
   fenceRing(V.field, V.field.r + 1.8, [2.4, 3.4, 0.9, 5.2]); fenceRing(ZBY.papatya.field, 25.5, [1.6, 4.7, 0.1, 3.1, 5.5]); fenceRing(ZBY.aycicek.field, 26.5, [2.8, 1.0, 4.6]);
-  for (const [x, z, ry] of [[5, 12, 2.4], [-5, 22, -2.2], [36, 27, 0.4], [-48, 20, 3.5], [6, -22, 3.1], [30, -84, 2.6], [-20, -88, 3.9], [120, 34, 0.7], [-136, -14, 3.8]]) { const y = P('sign', x, z, ry); reserve(x, z, 1.2); }
+  for (const [x, z, ry] of [[5, 12, 2.4], [-5, 22, -2.2], [33.5, 24, 0.4], [-48, 20, 3.5], [6, -22, 3.1], [30, -84, 2.6], [-20, -88, 3.9], [120, 34, 0.7], [-136, -14, 3.8]]) { const y = P('sign', x, z, ry); reserve(x, z, 1.2); }
   put('balloon', -44, 34, 92, 0.4, 1.1); put('balloon', 74, 40, -38, 2, 1.2); put('balloon', -60, 44, -60, 1, 0.9);
   BRIDGES.forEach(bridge);
   // ---- Bolge sus varliklari
@@ -124,7 +133,7 @@ function hideCombs() {
 function buildBatches() {
   G.batches = []; let inst = 0;
   for (const [k, L] of items) {
-    const n = k.split('|')[0], hi = geo(n), lo = models[n + '_lod']?.geometry, small = SMALL.test(n), mat = SWAY.test(n) ? MAT_SWAY : MAT; inst += L.length;
+    const n = k.split('|')[0], hi = geo(n), lo = models[n + '_lod']?.geometry, small = SMALL.test(n), mat = SWAY.test(n) ? MAT_SWAY : MAT_WORLD; inst += L.length;
     const mk = g => { const m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((q, i) => { const s = q[4]; _m.compose(_p.set(q[0], q[1], q[2]), _q.setFromEuler(_e.set(q[5], q[3], 0, 'YXZ')), Array.isArray(s) ? _s.set(...s) : _s.setScalar(s)); m.setMatrixAt(i, _m); }); m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); if (small) m.layers.set(1); m.matrixAutoUpdate = false; G.scene.add(m); return m; };
     const a = mk(hi), b = lo ? mk(lo) : null, big = /cave|planet|moonlet|isl_|temple|rock_arch|balloon|hive_base|lm_/.test(n), sp = a.boundingSphere;
     if (b) b.castShadow = false; if (/^(fern|lily|reed|shroom_mini)/.test(n)) a.castShadow = false;

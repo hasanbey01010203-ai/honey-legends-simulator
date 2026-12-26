@@ -11,13 +11,13 @@ const shader = {
   fragmentShader: `uniform sampler2D tDiffuse,hT,nT,noT; uniform float uTime,refl,fogN,fogF,lum,rain; uniform vec3 sunD,sunC,hor,top,fogC; varying vec4 vUv; varying vec3 w;
     void main(){ vec2 huv=(w.xz-vec2(${(-HALF).toFixed(1)},${(-HALF + OZ).toFixed(1)}))/${SIZE.toFixed(1)}; float inb=step(0.,huv.x)*step(huv.x,1.)*step(0.,huv.y)*step(huv.y,1.); float dep=mix(9.,-texture2D(hT,huv).r,inb);
       vec3 V=cameraPosition-w; float dist=length(V); V/=dist;
-      vec2 a=texture2D(nT,w.xz*.045+uTime*vec2(.012,.02)).xy, b=texture2D(nT,w.xz*.11-uTime*vec2(.022,.013)).xy, c=texture2D(nT,w.xz*.013+uTime*.004).xy; vec2 n2=(a+b*.8+c*.7-1.25)*(1.+rain);
+      vec2 a=texture2D(nT,w.xz*.045+uTime*vec2(.012,.02)).xy, b=texture2D(nT,w.xz*.11-uTime*vec2(.022,.013)).xy, c=texture2D(nT,w.xz*.013+uTime*.004).xy; float nf=1./(1.+dist*.011); vec2 n2=((a-.5)+(b-.5)*.8*nf+(c-.5)*.7)*(1.+rain)*mix(.35,1.,nf);
       vec3 N=normalize(vec3(n2.x*.55,1.,n2.y*.55)); float fr=.03+.97*pow(1.-max(dot(N,V),0.),4.2);
       vec3 R=reflect(-V,N); vec3 sky=mix(hor,top,pow(clamp(R.y,0.,1.),.6)); vec2 ruv=vUv.xy/vUv.w+N.xz*.05; vec3 rc=mix(sky,texture2D(tDiffuse,ruv).rgb,refl);
       float dd=1.-exp(-max(dep,0.)*.42); vec3 body=mix(vec3(.22,.78,.74),vec3(.02,.24,.5),dd)*lum; float al=clamp(.35+dd*.6,0.,.94);
       vec3 col=mix(body,rc,clamp(fr*1.05,0.,.85)); float sp=pow(max(dot(R,sunD),0.),260.)*3.; col+=sunC*sp*lum;
       float fn=texture2D(noT,w.xz*.12+uTime*.03).g+.4*texture2D(noT,w.xz*.31-uTime*.02).r; float fo=smoothstep(1.05,.0,dep+.5*sin(uTime*1.1+fn*7.)*.5)*smoothstep(.42,.75,fn); fo+=smoothstep(.22,.0,dep)*.7; col=mix(col,vec3(1.)*max(lum,.35),clamp(fo,0.,.9)); al=max(al,fo);
-      float cap=smoothstep(.8,.92,fn)*smoothstep(3.,8.,dep)*.35; col+=cap*lum; al=mix(al,.97,fr);
+      float cap=smoothstep(.8,.92,fn)*smoothstep(3.,8.,dep)*.35*nf*nf; col+=cap*lum; al=mix(al,.97,fr);
       float fg=smoothstep(fogN,fogF,dist); col=mix(col,fogC,fg); gl_FragColor=vec4(col,mix(al,1.,fg)); }`,
 };
 export function buildWater() {
