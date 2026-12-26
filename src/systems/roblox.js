@@ -1,14 +1,14 @@
 // Roblox aliskanliklari: AFK farm, kodlar, oynama suresi hediyeleri
 import { G, emit, fmt, rand } from '../core/state.js';
 import { EGGS } from '../data/bees.js';
-import { ZONES } from '../data/zones.js';
+import { ZONES, ZBY } from '../data/zones.js';
 import { addHoney, addBuff, income, save } from './progress.js';
 import { teleport } from '../entities/player.js';
 import { sfx } from '../core/audio.js';
 
 // ---- AFK: tarlada kendi gezer, canta dolunca kovana gider, bosalinca doner
 let ang = 0, back = null;
-const field = () => { const id = G.save.lastF, z = ZONES.find(z => z.id === id) || ZONES[0]; return { z, F: G.fields[z.id] }; };
+const field = () => { const id = G.save.lastF, z = ZBY[id] || ZONES[0]; return { z, F: G.fields[z.id] }; };
 let last = null; // AFK'nin biraktigi yer: oyuncu isinlanir, yarisa ya da balona girerse AFK kapanir
 const hop = (x, z, y) => { teleport(x, z, y); G.camSnap = true; last = null; };
 const toField = () => { const { z, F } = field(); hop(F.x, F.z0, z.sky ? z.y : undefined); };

@@ -1,3 +1,4 @@
+import { RENK } from '../data/equipment.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -75,6 +76,7 @@ export async function loadAssets(onProg) {
     const url = inl ? 'data:image/png;base64,' + inl[t] : `${base}textures/${t}.png`;
     const x = await new THREE.TextureLoader().loadAsync(url); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; tex[t] = x; tick(t);
   })]);
+  for (const n in RENK) { const [k, c, e] = RENK[n], m = makeMat({ rough: 0.45, metal: 0.15 }); m.color.set(c); if (e) { m.emissive.set(c); m.emissiveIntensity = e; } const o = models[k].clone(); o.name = n; o.traverse(x => { if (x.isMesh) x.material = m; }); models[n] = o; }
 }
 export const geo = n => { const m = models[n]; if (!m?.geometry) throw new Error('model yok: ' + n); return m.geometry; };
 export function clone(n, mat) { const s = models[n]; if (!s) throw new Error('model yok: ' + n); const o = s.clone(); if (mat) o.traverse(c => { if (c.isMesh) c.material = mat; }); return o; }

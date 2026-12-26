@@ -1,3 +1,4 @@
+import { alevle, balonYap } from '../world/balon.js';
 // Sikilmayi onleyen katman: kesif yerleri, kayip petekler, tarla olaylari, bitmeyen gorevler
 import { BOSS } from '../data/bosses.js';
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ const RC = ['#ff6a6a', '#ffd84a', '#5ad0ff', '#7be05f'];
 export function buildFun() {
   PLACES.forEach(([k, n], i) => {
     const [x, y, z] = G.placePos[i], o = { i, k, n, x, y, z }; PL.push(o); if (k === 'tramp') { o.sp = 0; return; }
-    if (k === 'dock') { o.b = clone('balloon'); o.b.position.set(x, y - 1.05, z); o.b.scale.setScalar(1); G.scene.add(o.b); }
+    if (k === 'dock') { o.b = balonYap(o.i % 7); o.b.position.set(x, y - 1.05, z); o.b.scale.setScalar(1); G.scene.add(o.b); }
     if (k === 'rune') { o.pads = RC.map((c, j) => { const a = j * Math.PI / 2 + Math.PI / 4, m = clone('lm_pad', makeMat()); m.position.set(x + Math.cos(a) * 3.9, y + 0.14, z + Math.sin(a) * 3.9); m.material.color.set(c).multiplyScalar(0.55); G.scene.add(m); return { m, c: new THREE.Color(c), g: 0 }; }); }
     G.spots.push({ x, y: k === 'dock' ? y + 0.5 : y, z, r: k === 'rune' ? 2.6 : k === 'spring' ? 4 : 4.4, id: 'lm_' + i, place: 1, label: () => label(o), fn: () => use(o) });
   });
@@ -65,7 +66,7 @@ function rideTick(dt) {
 function places(dt) {
   const P = G.player.pos, s = G.save;
   for (const o of PL) {
-    const d = Math.hypot(P.x - o.x, P.z - o.z); if (o.b && G.ride?.a !== o) o.b.visible = d < 260; if (d > 60 || Math.abs(P.y - o.y) > 40) continue;
+    const d = Math.hypot(P.x - o.x, P.z - o.z); if (o.b) alevle(o.b, o.i); if (o.b && G.ride?.a !== o) o.b.visible = d < 260; if (d > 60 || Math.abs(P.y - o.y) > 40) continue;
     if (!s.lmF[o.i] && d < 11 && Math.abs(P.y - o.y) < 8) { s.lmF[o.i] = 1; s.st.places = Object.keys(s.lmF).length; prog('place', 0, 1); xp(60 + best().i * 60); const h = bal(18, 300), t = treat(4); burst(P.x, P.y + 1.5, P.z, 50, { c: ['#ffe14a', '#fff', '#8affea'], t: 'star', sp: 5, size: 0.5, b: 2 }); sfx('rare'); emit('banner', `${PDESC[o.k][0]} ${o.n}`, `${PDESC[o.k][1]} +${h}, +${t} (${s.st.places}/${PL.length})`); save(); }
     if (o.k === 'tramp') { if (d < 2.5 && P.y < o.y + 2.7 && P.y > o.y - 1 && G.player.vel.y < 9 && G.time > o.sp) { o.sp = G.time + 0.5; P.y = Math.max(P.y, o.y + 2.2); G.player.vel.y = 40; G.player.air = 0.1; sfx('jump'); ring(o.x, o.y + 2.3, o.z, 4, '#ff8ab0', 0.5, 2); burst(o.x, o.y + 2.3, o.z, 26, { c: ['#ff8ab0', '#fff'], sp: 6, size: 0.45, b: 1.6 }); if (ready(o)) { wait(o); for (let i = 0; i < 7; i++) dropOrbs(o.x + rand(-2, 2), o.y + 6 + i * 2.4, o.z + rand(-2, 2), 1, Math.max(6, income() * 0.8), '#ff8ab0'); } } }
     if (o.k === 'rune') runes(o, dt, P); if (o.k === 'spring' && Math.random() < dt * 14) part(o.x + rand(-2.6, 2.6), o.y + 0.5, o.z + rand(-2.6, 2.6), { c: '#fff6e0', vy: 1.3, sp: 0.2, size: 1.1, life: 1.9, b: 0.9 }); if ((o.k === 'titan' || o.k === 'well') && ready(o) && Math.random() < dt * 8) part(o.x + rand(-2, 2), o.y + rand(1, 5), o.z + rand(-2, 2), { c: o.k === 'well' ? '#8ae8ff' : '#ffb0e0', t: 'star', vy: 0.8, sp: 0.3, size: 0.5, life: 1.3, b: 2 });

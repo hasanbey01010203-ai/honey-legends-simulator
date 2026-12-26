@@ -21,8 +21,8 @@ export function buildSky() {
         float s=max(dot(n,sun),0.); c+=sunC*(pow(s,900.)*14.+pow(s,60.)*.35+pow(s,8.)*.12)*(1.-gal)*smoothstep(-.12,.02,sun.y);
         vec3 m=-sun; float md=dot(n,m); float disc=smoothstep(.9985,.9988,md); c=mix(c,vec3(1.5,1.5,1.35)*(1.-.4*texture2D(nT,n.xy*7.).r),disc*star*(1.-gal)); c+=vec3(.5,.6,1.)*pow(max(md,0.),200.)*.3*star*(1.-gal);
         vec3 g=floor(n*150.); float r=h31(g); vec3 f=fract(n*150.)-.5; float st=step(.988,r)*smoothstep(.42,.05,length(f))*(.6+.4*sin(uTime*2.+r*900.)); c+=st*max(star,gal)*vec3(1.1,1.15,1.5)*smoothstep(-.1,.2,n.y+gal);
-        vec2 q=vec2(atan(n.z,n.x)*.4,n.y*.8); float a=texture2D(nT,q*.7+uTime*.0006).r, b=texture2D(nT,q*1.3+.4).g, e=texture2D(nT,q*2.6-.2).b; float neb=smoothstep(.42,.95,a*.65+b*.35+e*.2);
-        vec3 nc=mix(vec3(.45,.12,.95),vec3(1.,.3,.75),b)+vec3(.05,.5,.8)*smoothstep(.55,.8,e); vec3 gc=vec3(.018,.01,.07)+nc*neb*.85+pow(max(1.-abs(n.y-.25+.15*sin(q.x*5.)),0.),6.)*vec3(.35,.2,.7)*(.4+b*.6);
+        vec2 q=vec2(atan(n.z,n.x)*.1591549,n.y*.8); float a=textureLod(nT,q*vec2(2.,.7)+uTime*.0006,0.).r, b=textureLod(nT,q*vec2(3.,1.3)+.4,0.).g, e=textureLod(nT,q*vec2(7.,2.6)-.2,0.).b; float neb=smoothstep(.42,.95,a*.65+b*.35+e*.2);
+        vec3 nc=mix(vec3(.45,.12,.95),vec3(1.,.3,.75),b)+vec3(.05,.5,.8)*smoothstep(.55,.8,e); vec3 gc=vec3(.018,.01,.07)+nc*neb*.85+pow(max(1.-abs(n.y-.25+.15*sin(q.x*12.56637)),0.),6.)*vec3(.35,.2,.7)*(.4+b*.6);
         c=mix(c,gc+st*1.3,gal); c+=nc*neb*star*.1*(1.-gal); gl_FragColor=vec4(c,1.);}` }));
   dome.frustumCulled = false; dome.renderOrder = -10; G.scene.add(dome); G.sky = { u, dome };
 

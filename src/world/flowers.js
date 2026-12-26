@@ -2,20 +2,20 @@
 import * as THREE from 'three';
 import { G, rng, clamp, rand, emit } from '../core/state.js';
 import { geo, MAT_FLOWER, clone } from '../core/assets.js';
-import { ZONES } from '../data/zones.js';
+import { ZONES, TARLA } from '../data/zones.js';
 import { terrainY } from './terrain.js';
 import { part, burst, ring } from './fx.js';
 export const SP = 1.55, fields = {};
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), c = new THREE.Color();
 export function buildFlowers() {
-  for (const z of ZONES) {
-    const R = rng(z.i * 77 + 3), F = { z, x: z.field.x, z0: z.field.z, r: z.field.r, list: [], n: Math.ceil(z.field.r / SP), dirty: new Set(), low: new Set() }; F.w = F.n * 2 + 1; F.cells = new Array(F.w * F.w).fill(null);
+  for (const z of [...ZONES, ...TARLA]) {
+    const R = rng(z.i * 77 + 3 + (z.tarla ? 31 : 0)), F = { z, x: z.field.x, z0: z.field.z, r: z.field.r, list: [], n: Math.ceil(z.field.r / SP), dirty: new Set(), low: new Set() }; F.w = F.n * 2 + 1; F.cells = new Array(F.w * F.w).fill(null);
     for (let j = -F.n; j <= F.n; j++) for (let i = -F.n; i <= F.n; i++) {
       const x = F.x + i * SP + (R() - 0.5) * 0.7, zz = F.z0 + j * SP + (R() - 0.5) * 0.7; if (Math.hypot(x - F.x, zz - F.z0) > F.r) continue;
       const b = Math.sin(x * 0.23 + z.i) + Math.cos(zz * 0.27 + z.i * 2) + (R() - 0.5) * 1.1, el = b > 0.55 ? 1 : b < -0.6 ? 2 : 0; // ogeler: 0 gunes, 1 ciy, 2 koz -> obekler halinde
       const f = { i: F.list.length, x, z: zz, y: z.sky ? z.y : terrainY(x, zz), v: 1, d: 1, el, r: R() * 6.28, s: 0.95 + R() * 0.55, F }; F.list.push(f); F.cells[(j + F.n) * F.w + i + F.n] = f;
     }
-    const m = new THREE.InstancedMesh(geo('fl_' + z.id), MAT_FLOWER, F.list.length); F.m = m; m.castShadow = true; m.receiveShadow = true; m.layers.set(1);
+    const m = new THREE.InstancedMesh(geo('fl_' + (z.flm || z.id)), MAT_FLOWER, F.list.length); F.m = m; m.castShadow = true; m.receiveShadow = true; m.layers.set(1);
     for (const f of F.list) { write(F, f); c.set(z.fl[f.el]).offsetHSL((R() - 0.5) * 0.02, 0, (R() - 0.5) * 0.06); m.setColorAt(f.i, c); } m.computeBoundingSphere(); m.boundingSphere.radius += 2; G.scene.add(m); fields[z.id] = F;
   }
   G.golds = []; G.fields = fields;

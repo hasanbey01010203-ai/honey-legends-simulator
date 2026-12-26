@@ -73,12 +73,14 @@ export const BBY = Object.fromEntries(BEES.map((x, i) => ((x.i = i), [x.id, x]))
 // Ayni ucuz yumurtayi yiginla alip bolge atlamayi pahalilastirir
 const FARM = n => 1.35 ** Math.max(0, n - 6);
 export const EGGS = [
-  { id: 0, name: 'Sade Yumurta', m: 'egg_0', w: [82, 16.5, 1.5, 0, 0, 0, 0], price: n => 60 * 1.42 ** n * FARM(n), cur: 'honey' },
-  { id: 1, name: 'Gümüş Yumurta', m: 'egg_1', w: [30, 55, 13.5, 1.5, 0, 0, 0], price: n => 1500 * 1.4 ** n * FARM(n), cur: 'honey' },
-  { id: 2, name: 'Altın Yumurta', m: 'egg_2', w: [0, 48, 42, 9.4, 0.6, 0, 0], price: n => 90000 * 1.42 ** n * FARM(n), cur: 'honey' },
-  { id: 3, name: 'Kristal Yumurta', m: 'egg_3', w: [0, 10, 58, 28, 3.8, 0.2, 0], price: n => 1.2e7 * 1.45 ** n * FARM(n), cur: 'honey' },
-  { id: 4, name: 'Yıldız Yumurtası', m: 'egg_4', w: [0, 0, 30, 54, 14, 1.9, 0.1], price: n => 4e9 * 1.5 ** n, cur: 'honey' },
+  { id: 0, name: 'Sade Yumurta', m: 'egg_0', w: [82, 16.5, 1.5, 0, 0, 0, 0], price: n => 0.85 * 60 * 1.42 ** n * FARM(n), cur: 'honey' },
+  { id: 1, name: 'Gümüş Yumurta', m: 'egg_1', w: [30, 55, 13.5, 1.5, 0, 0, 0], price: n => 0.85 * 1500 * 1.4 ** n * FARM(n), cur: 'honey' },
+  { id: 2, name: 'Altın Yumurta', m: 'egg_2', w: [0, 48, 42, 9.4, 0.6, 0, 0], price: n => 0.85 * 90000 * 1.42 ** n * FARM(n), cur: 'honey' },
+  { id: 3, name: 'Kristal Yumurta', m: 'egg_3', w: [0, 10, 58, 28, 3.8, 0.2, 0], price: n => 0.85 * 1.2e7 * 1.45 ** n * FARM(n), cur: 'honey' },
+  { id: 4, name: 'Yıldız Yumurtası', m: 'egg_4', w: [0, 0, 30, 54, 14, 1.9, 0.1], price: n => 0.85 * 4e9 * 1.5 ** n, cur: 'honey' },
   { id: 5, name: 'Kraliyet Yumurtası', m: 'egg_5', w: [0, 0, 0, 50, 38, 11, 1], price: () => 3, cur: 'jelly' },
+  // icinden ariyla birlikte 10 Kraliyet Jolesi cikar
+  { id: 6, name: 'Kutsal Yumurta', m: 'egg_6', w: [0, 0, 0, 14, 50, 30, 6], price: n => 6e10 * 1.65 ** n, cur: 'honey', jole: 10 },
 ];
 export const MAXLV = 25, xpNeed = l => Math.round(20 * 1.42 ** (l - 1));
 export const STARM = [1, 1.6, 2.5, 4, 6.5, 10];

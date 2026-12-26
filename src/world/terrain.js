@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ZONES, PATHS, RIVER } from '../data/zones.js';
+import { DUZ, TARLA, ZONES, PATHS, RIVER } from '../data/zones.js';
 import { fbm, noise, smooth, lerp, clamp, G } from '../core/state.js';
 import { tex, U } from '../core/assets.js';
 
@@ -10,6 +10,7 @@ const MAT = new Uint8Array((N + 1) * (N + 1) * 4); // r kaya, g kum/toprak, b ka
 
 function segDist(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)); return [Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t), t]; }
 const LAND = ZONES.filter(z => !z.sky);
+const TARLALAR = TARLA;
 export const VOLC = { x: 178, z: -268, r: 74, h: 92, cr: 17 };
 export const LAVA = [[150, -222, 7], [104, -232, 6], [146, -170, 5], [VOLC.x, VOLC.z, VOLC.cr + 1, 72]];
 
@@ -28,7 +29,8 @@ function height(x, z) {
   const sk = Math.hypot(x - 262, z - 92); if (sk < 92) h = lerp(-7, h, Math.max(smooth(66, 90, sk), 0)); if (sk < 56) h = lerp(5, -7, smooth(44, 56, sk + noise(x * 0.08, z * 0.08) * 3));
   // bolge duzlukleri
   for (const q of LAND) { const d = Math.hypot(x - q.x, z - q.z), b = q.id === 'buz' || q.id === 'tapinak' ? 16 : 22; if (d < q.r + b) h = lerp(q.y + fbm(x * 0.05, z * 0.05) * (q.cave ? 0.6 : 1.3) * smooth(0, 20, Math.hypot(x - q.field.x, z - q.field.z) - q.field.r + 8), h, smooth(q.r - 3, q.r + b, d + noise(x * 0.07, z * 0.07) * 4)); }
-  let path = 0;
+  for (const q of DUZ) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 18) h = lerp(q.y + fbm(x * 0.05, z * 0.05) * 0.25, h, smooth(q.r, q.r + 18, d)); }
+  let path = 0; for (const q of DUZ) if (q.arena) path = Math.max(path, 1 - smooth(13, 14.5, Math.hypot(x - q.x, z - q.z) + noise(x * 0.4, z * 0.4) * 0.5));
   for (const P of PATHS) for (let i = 0; i < P.p.length - 1; i++) { const [d, t] = segDist(x, z, P.p[i], P.p[i + 1]); if (d < P.w + 11) { const y = lerp(P.p[i][2], P.p[i + 1][2], t); h = lerp(y, h, smooth(P.w * 0.75, P.w + 11, d)); path = Math.max(path, 1 - smooth(P.w * 0.55, P.w * 0.8, d + noise(x * 0.4, z * 0.4) * 0.7)); } }
   let rv = 1e9; for (let i = 0; i < RIVER.length - 1; i++) { const [d, t] = segDist(x, z, RIVER[i], RIVER[i + 1]), w = lerp(RIVER[i][2], RIVER[i + 1][2], t); rv = Math.min(rv, d - w + noise(x * 0.11, z * 0.11) * 1.4); }
   if (rv < 9) h = Math.min(h, lerp(-3.4, h, smooth(-4.5, 8, rv)));
@@ -53,7 +55,7 @@ export function buildTerrain() {
     const rk = smooth(0.75, 1.25, sl + noise(x * 0.2, z * 0.2) * 0.15); t.copy(ROCK).lerp(ROCK2, v); if (volcanic > 0) t.lerp(hex('#3a2c30'), volcanic); if (x < -165 && z < -40 && z > -150 && Math.hypot(x + 215, z + 95) < 42) t.copy(CAVER); c.lerp(t, rk); grass -= rk * 1.4; kaya = rk; kar *= 1 - rk * 0.8;
     const beach = 1 - smooth(1.0, 2.3, h + noise(x * 0.15, z * 0.15) * 0.6); c.lerp(SAND, beach * (1 - rk * 0.6)); grass -= beach * 1.5; if (h < -0.5) c.lerp(BED, smooth(0.5, 5, -h) * 0.6);
     const p = paths[k]; if (p > 0) { t.copy(DIRT); if (kar > 0.5) t.set('#c4d4e4'); if (volcanic > 0.5) t.set('#6a5048'); c.lerp(t, p * 0.92 * (1 - beach * 0.5)); grass -= p * 1.6; }
-    for (const q of LAND) if (Math.hypot(x - q.field.x, z - q.field.z) < q.field.r + 1.2) grass *= 0.28;
+    for (const q of [...LAND, ...TARLALAR]) if (Math.hypot(x - q.field.x, z - q.field.z) < q.field.r + 1.2) grass *= 0.28;
     const o = k * 4; t.copy(c).convertLinearToSRGB(); COL[o] = t.r * 255; COL[o + 1] = t.g * 255; COL[o + 2] = t.b * 255; COL[o + 3] = clamp(grass) * 255;
     MAT[o] = kaya * 255; MAT[o + 1] = Math.max(p, beach) * 255; MAT[o + 2] = kar * 255; MAT[o + 3] = volcanic * 255;
   }
