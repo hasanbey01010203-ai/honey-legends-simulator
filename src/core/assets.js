@@ -77,6 +77,29 @@ export async function loadAssets(onProg) {
     const x = await new THREE.TextureLoader().loadAsync(url); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; tex[t] = x; tick(t);
   })]);
   for (const n in RENK) { const [k, c, e] = RENK[n], m = makeMat({ rough: 0.45, metal: 0.15 }); m.color.set(c); if (e) { m.emissive.set(c); m.emissiveIntensity = e; } const o = models[k].clone(); o.name = n; o.traverse(x => { if (x.isMesh) x.material = m; }); models[n] = o; }
+  petler();
 }
+// TL puan petleri: bir ari modelinin renklendirilmis hali + sus parcalari (tac, boynuz, hale, tas)
+function petler() {
+  const mt = (c, e = 0, m = 0.9, r = 0.22) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: e, metalness: m, roughness: r });
+  for (const n in PETM) {
+    const [k, c, em, w, S] = PETM[n], src = models[k], g = new THREE.Group(), gv = src.clone(), kn = models[k + '_wing'].clone(), m = makeMat({ rough: 0.3, metal: 0.35 }), mw = makeMat({ side: THREE.DoubleSide, rough: 0.25 });
+    m.color.set(c); m.emissive.set(c); m.emissiveIntensity = em; mw.color.set(w); mw.emissive.set(w); mw.emissiveIntensity = 0.35; gv.traverse(x => { if (x.isMesh) x.material = m; }); kn.traverse(x => { if (x.isMesh) x.material = mw; }); kn.name = n + '_wing'; models[n + '_wing'] = kn;
+    gv.position.set(0, 0, 0); g.add(gv); g.name = n; const B = new THREE.Box3().setFromObject(gv), b = B.getSize(new THREE.Vector3()), q = Math.min(b.x, b.y, b.z), ust = B.max.y, on = B.max.z, cx = (B.min.x + B.max.x) / 2, cz = (B.min.z + B.max.z) / 2, kf = cz + b.z * 0.2;
+    const RC = new THREE.Raycaster(), yz = (x, z) => { gv.updateMatrixWorld(true); RC.set(new THREE.Vector3(x, ust + 1, z), new THREE.Vector3(0, -1, 0)); const L = RC.intersectObject(gv, true); return L.length ? L[0].point.y : ust; };
+    const ek = (G, M, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(G, M); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+    if (S.tac) { const M = mt(S.tac, 0.12), T = mt(S.tas, 0.9, 0.1), R = q * 0.24, y = yz(cx, kf) + q * 0.03; ek(new THREE.CylinderGeometry(R, R * 0.86, q * 0.1, 20, 1), M, cx, y, kf); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, X = cx + Math.sin(a) * R * 0.9, Z = kf + Math.cos(a) * R * 0.9; ek(new THREE.ConeGeometry(q * 0.07, q * 0.24, 6), M, X, y + q * 0.15, Z); ek(new THREE.SphereGeometry(q * 0.035, 10, 8), T, X, y + q * 0.28, Z); } }
+    if (S.boynuz) { const M = mt(S.boynuz, 0.25, 0.7); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) ek(new THREE.CylinderGeometry(q * (0.075 - i * 0.018), q * (0.093 - i * 0.018), q * 0.15, 8), M, cx + s * (q * 0.24 + i * q * 0.055), yz(cx + s * q * 0.24, kf - q * 0.1) + q * 0.03 + i * q * 0.12, kf - q * 0.1 - i * i * q * 0.02, -0.25, 0, -s * (0.75 - i * 0.18)); }
+    if (S.sirt) { const M = mt(S.sirt, 0.6, 0.3); for (let i = 0; i < 4; i++) ek(new THREE.OctahedronGeometry(q * (0.13 - i * 0.02)), M, cx, yz(cx, kf - q * 0.35 - i * q * 0.16) + q * 0.04, kf - q * 0.35 - i * q * 0.16, -0.5).scale.set(0.5, 1.5, 0.7); }
+    if (S.hale) { const hr = Math.max(b.x, b.z) * 0.6, M = mt(S.hale, 1.1, 0.1); const h = ek(new THREE.TorusGeometry(hr, q * 0.028, 8, 48), M, cx, (B.min.y + ust) / 2, cz, 1.95); h.castShadow = false; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ek(new THREE.OctahedronGeometry(q * 0.06), M, Math.cos(a) * hr, Math.sin(a) * hr, 0).castShadow = false; h.add(g.children.at(-1)); } }
+    if (S.seker) for (const [x, y, z, i] of [[0.2, 0.02, 0, 0], [-0.18, 0.04, 0.1, 1], [0, 0.07, -0.16, 2], [0.3, -0.12, -0.2, 3], [-0.3, -0.1, -0.15, 4], [0.05, 0.05, 0.16, 5]]) ek(new THREE.CapsuleGeometry(q * 0.03, q * 0.1, 3, 8), mt(['#fff', '#5ff5ff', '#ffe14a', '#a4ff6a', '#b48aff', '#ff5a8a'][i], 0.35, 0), cx + x * q, yz(cx + x * q, kf - q * 0.2 + z * q) + q * 0.01, kf - q * 0.2 + z * q, 1.4, i * 1.1);
+    models[n] = g;
+  }
+}
+// [kaynak ari, govde rengi, govde isimasi, kanat rengi, suslar]
+const PETM = {
+  b_seker: ['b_bunny', '#ff9ad8', 0.06, '#ffd0f0', { seker: 1 }], b_neon: ['b_tiger', '#5af0ff', 0.22, '#5ff5ff', { hale: '#36e8ff', sirt: '#ff4ad8' }],
+  b_altin: ['b_queen', '#ffd75a', 0.1, '#fff0b0', { tac: '#ffc21a', tas: '#ff3a5a' }], b_kryze: ['b_dragon', '#b070ff', 0.42, '#c48aff', { boynuz: '#ffd23a', sirt: '#5ff5ff', hale: '#b06aff', tac: '#ffd23a', tas: '#5ff5ff' }],
+};
 export const geo = n => { const m = models[n]; if (!m?.geometry) throw new Error('model yok: ' + n); return m.geometry; };
 export function clone(n, mat) { const s = models[n]; if (!s) throw new Error('model yok: ' + n); const o = s.clone(); if (mat) o.traverse(c => { if (c.isMesh) c.material = mat; }); return o; }

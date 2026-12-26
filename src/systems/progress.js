@@ -75,9 +75,11 @@ export function feed(b, n = 1) { const s = G.save; n = Math.min(n, s.treats); if
 export function beeXp(b, n) { if (b.lv >= MAXLV) return; b.xp += n * G.stats.beeXp; let up = 0; while (b.lv < MAXLV && b.xp >= xpNeed(b.lv)) { b.xp -= xpNeed(b.lv); b.lv++; up = 1; } if (up) emit('beeLevel', b); }
 export const fusable = b => b.st < 5 && G.save.bees.filter(x => x.id === b.id && x.st === b.st).length >= 3;
 export function fuse(b) { const s = G.save; if (!fusable(b)) return; const o = s.bees.filter(x => x !== b && x.id === b.id && x.st === b.st).sort((x, y) => x.lv - y.lv).slice(0, 2); b.lv = Math.max(b.lv, ...o.map(x => x.lv)); s.bees = s.bees.filter(x => !o.includes(x)); b.st++; if (o.some(x => x.h)) b.h = 1; let n; while (active().length < s.slots && (n = s.bees.find(x => !x.a))) n.a = 1; s.st.fused++; prog('star', 0, 1); sfx('rare'); recalc(); emit('hive'); save(); }
-export function release(b) { const s = G.save; if (s.bees.length <= 1) return; s.bees = s.bees.filter(x => x !== b); s.treats += 3 + BBY[b.id].r * 6; recalc(); emit('hive'); }
+export function release(b) { const s = G.save; if (s.bees.length <= 1 || BBY[b.id].tl !== undefined) return; s.bees = s.bees.filter(x => x !== b); s.treats += 3 + BBY[b.id].r * 6; recalc(); emit('hive'); }
 export function toggleBee(b) { if (!b.a && active().length >= G.save.slots) { sfx('err'); emit('toast', 'Kovan gözleri dolu. Yeni göz aç ya da bir arıyı dinlendir.'); return; } if (b.a && active().length <= 1) return; b.a = b.a ? 0 : 1; recalc(); emit('hive'); sfx('click'); }
-export const beePow = b => RAR[BBY[b.id].r].p * (1 + (b.lv - 1) * 0.16) * STARM[b.st] * (b.h ? 3 : 1); // h: dev pet
+const hamGuc = b => RAR[BBY[b.id].r].p * (1 + (b.lv - 1) * 0.16) * STARM[b.st] * (b.h ? 3 : 1); // h: dev pet
+export const enGuc = () => G.save.bees.reduce((a, b) => (BBY[b.id].tl === undefined ? Math.max(a, hamGuc(b)) : a), 1);
+export const beePow = b => { const k = BBY[b.id].tl; return k ? enGuc() * k : hamGuc(b); }; // TL petleri en guclu normal ariya gore guclenir
 // ---- seviye
 export const xpFor = l => Math.round(50 * 1.17 ** (l - 1) + 20 * l);
 export function xp(n) { const s = G.save; s.xp += n * G.stats.xp; let u = 0; while (s.xp >= xpFor(s.lvl)) { s.xp -= xpFor(s.lvl); s.lvl++; s.sp++; u = 1; } if (u) { s.st.level = Math.max(s.st.level, s.lvl); prog('level', 0, s.lvl, true); recalc(); G.player.hp = G.stats.hp; emit('level', s.lvl); sfx('level'); } }

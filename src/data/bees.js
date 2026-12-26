@@ -69,7 +69,14 @@ export const BEES = [
   b('whale', 'Yıldız Balinası', 4, 1, 5, 1.1, ['bubbles', 12, 4], 'Kozmik Köpük', 'Dev köpükler polen patlatır.', 'glide', '#8ad8ff', 'Şarkısı galaksiden duyulur.'),
   b('cicek', 'Çiçek Hükümdarı', 5, 0, 8, 1.5, ['petals', 14, 6.5], 'Bin Bir Çiçek', 'Dev yaprak fırtınası tüm alanı hasat eder.', 'royal', '#ff9ad0', 'Bastığı yerde bahar başlar.'),
 ].sort((a, b) => a.r - b.r);
-export const BBY = Object.fromEntries(BEES.map((x, i) => ((x.i = i), [x.id, x])));
+// yalniz TL puanla alinan petler: yumurtadan cikmaz, arı defterinde sayilmaz. tl: en guclu normal arinin kac kati guclu (0: destansi ari gibi)
+export const TLBEES = [
+  { ...b('seker', 'Şeker Arı', 2, 1, 1.3, 1.15, ['honey', 2.5], 'Şeker Yağmuru', 'Anında bol bal üretir.', 'dance', '#ff8ad0', 'Uçtuğu yer pamuk şeker kokar.'), tl: 0 },
+  { ...b('neon', 'Neon Arı', 3, 1, 1.9, 1.35, ['boost', 'speed', 1.25, 12], 'Neon Hız', '12 sn hız +%25.', 'glide', '#5ff5ff', 'Gece onu kimse kaçıramaz.'), tl: 1 },
+  { ...b('altin', 'Altın Kraliçe', 5, 0, 2.6, 1.3, ['boost', 'pollen', 1.6, 12], 'Altın Emir', '12 sn polen +%60.', 'royal', '#ffd84a', 'Bütün kovanlar önünde eğilir.'), tl: 1.4 },
+  { ...b('kryze', 'Kryze Ejderi', 6, 2, 3.6, 1.45, ['meteor', 9, 3], 'Kryze Yağmuru', 'Gökten mor alevli meteorlar yağdırır.', 'glide', '#b06aff', 'Kryze’nin efsane peti. Yumurtadan çıkmaz.'), tl: 2 },
+];
+export const BBY = Object.fromEntries([...BEES, ...TLBEES].map((x, i) => ((x.i = i), [x.id, x])));
 // Ayni ucuz yumurtayi yiginla alip bolge atlamayi pahalilastirir
 const FARM = n => 1.35 ** Math.max(0, n - 6);
 export const EGGS = [
@@ -95,6 +102,7 @@ export const STARM = [1, 1.6, 2.5, 4, 6.5, 10];
 // Ari kombinasyonlari (takim bonuslari)
 const has = (...n) => t => n.every(k => t.set.has('b_' + k)), el = (e, n) => t => t.el[e] >= n, rr = (r, n) => t => t.rar.slice(r).reduce((a, b) => a + b, 0) >= n;
 export const COMBOS = [
+  { n: 'Kryze Ailesi', d: 'Şeker + Neon + Altın Kraliçe + Kryze Ejderi', t: has('seker', 'neon', 'altin', 'kryze'), b: { pollen: 1.25 }, bt: 'Polen +%25' },
   { n: 'Güneş Korosu', d: '4 Güneş arısı', t: el(0, 4), b: { pollen: 1.15 }, bt: 'Polen +%15' }, { n: 'Sabah Çiyi', d: '4 Çiy arısı', t: el(1, 4), b: { convert: 1.3 }, bt: 'Dönüşüm +%30' }, { n: 'Kor Birliği', d: '4 Köz arısı', t: el(2, 4), b: { atk: 1.3 }, bt: 'Saldırı +%30' },
   { n: 'Üç Öge', d: 'Her ögeden 3 arı', t: t => t.el.every(x => x >= 3), b: { pollen: 1.12, atk: 1.12, honey: 1.12 }, bt: 'Polen, saldırı, bal +%12' }, { n: 'Kahvaltı Sofrası', d: 'Damla + Çilek + Aşçı', t: has('honey', 'berry', 'chef'), b: { honey: 1.25 }, bt: 'Bal +%25' },
   { n: 'Bahçıvanlar', d: 'Yonca + Papatya + Filiz', t: has('clover', 'daisy', 'sprout'), b: { regen: 1.5 }, bt: 'Çiçek büyümesi +%50' }, { n: 'Ateş ve Buz', d: 'Kor + Buz', t: has('ember', 'frost'), b: { atk: 1.25, crit: 0.05 }, bt: 'Saldırı +%25, kritik +%5' },

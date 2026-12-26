@@ -30,6 +30,7 @@ import { buildSystems, updateSystems, setWeather, startRace, swing } from './sys
 import { initHud, updateHud, track as gW } from './ui/hud.js';
 import { initMenus, open, close } from './ui/menus.js';
 import { tickIcons } from './ui/icons.js';
+import { dukkanKur } from './systems/dukkan.js';
 import { buildOnline, updateOnline } from './systems/online.js';
 
 const $ = s => document.querySelector(s), bar = $('#load i'), txt = $('#load span');
@@ -51,7 +52,7 @@ async function boot() {
   for (let i = 0; i < steps.length; i++) { prog(0.55 + (i / steps.length) * 0.35, steps[i][0]); await tick(); steps[i][1](); }
   G.zone = ZONES[0]; initInput(R.domElement); initMenus(); initHud(); G.applyGfx(G.gfxId); prog(0.92, 'Işıklar ayarlanıyor...'); await tick();
   G.player.hp = G.stats.hp; if (G.isNew && !Object.keys(G.save.q.act).length) accept(nextQuest('arda')); step(0.016); try { await Promise.race([R.compileAsync(G.scene, G.camera), new Promise(r => setTimeout(r, 6000))]); } catch {}
-  prog(1, 'Hazır!'); $('#load').hidden = true; $('#sbtn').hidden = false; G.accCard(); buildOnline(); last = performance.now(); requestAnimationFrame(loop); G.ready = true;
+  prog(1, 'Hazır!'); $('#load').hidden = true; $('#sbtn').hidden = false; G.accCard(); buildOnline(); dukkanKur(); last = performance.now(); requestAnimationFrame(loop); G.ready = true;
 }
 export function play() { if (G.started) return; initAudio(); setVol(); G.started = true; document.body.classList.add('playing'); $('#start').classList.add('out'); setTimeout(() => ($('#start').hidden = true), 700); $('#hud').hidden = false; G.camSnap = true; R.domElement.focus(); const o = offline(); if (o && o.h > 1) emit('offline', o); emit('start'); save(); }
 G.play = play;

@@ -4,6 +4,7 @@ import { G, clamp, damp, angDamp, on } from '../core/state.js';
 import { yabanci, dress } from '../entities/player.js';
 import { TOOLS } from '../data/equipment.js';
 import { inp } from '../core/input.js';
+import { takasOlay, takasIste, takasGitti } from './takas.js';
 let S; const v = new Vector3(), n2 = x => Math.round(x * 100) / 100, EK = ['tool', 'bag', 'mask', 'boot', 'armor', 'wing', 'glider'];
 const temizEk = e => { const o = {}; EK.forEach((k, i) => { const x = Array.isArray(e) ? e[i] : 0; o[k] = Number.isInteger(x) && x >= -1 && x < TOOLS.length ? x : k === 'tool' || k === 'bag' ? 0 : -1; }); return o; };
 export function buildOnline() {
@@ -17,7 +18,8 @@ export function buildOnline() {
       const p = k.p, g = p.rig.g, P = g.position, h = clamp(hiz, 0, 4), il = h > 0.05 ? Math.min(yas, 0.25) * h * 9 : 0, tx = x + Math.sin(a) * il, tz = z + Math.cos(a) * il; if (Math.hypot(tx - P.x, y - P.y, tz - P.z) > 14) P.set(x, y, z); else { P.x = damp(P.x, tx, 12, dt); P.y = damp(P.y, y, 12, dt); P.z = damp(P.z, tz, 12, dt); }
       k.yz = angDamp(k.yz, a, 12, dt); g.rotation.y = k.yz; k.sw = top ? (k.sw > 0 ? k.sw - dt * 2.5 : 1) : 0; Object.assign(p.st, { speed: h, air: !!hv, vy, collect: Math.max(0, k.sw), glide: !!gl, swim: !!yuz, lean: 0 }); p.rig.anim(dt, p.st); p.glider.visible = !!gl; const w = Math.sin(G.time * 2.4) * 0.12; p.wL.rotation.y = 0.42 - w * 0.7; p.wR.rotation.y = -0.42 + w * 0.7; g.visible = P.distanceTo(G.camera.position) < 260;
     },
-    sil(k) { if (!k.p) return; k.p.rig.g.removeFromParent(); k.p.mat.dispose(); k.p = null; },
+    olay: (k, o) => takasOlay(k, o), eylem: ['Takas yap', k => takasIste(k)],
+    sil(k) { takasGitti(k); if (!k.p) return; k.p.rig.g.removeFromParent(); k.p.mat.dispose(); k.p = null; },
     ekran(k) { if (!k.p?.rig.g.visible) return null; v.copy(k.p.rig.g.position); v.y += 3; const d = v.distanceTo(G.camera.position); v.project(G.camera); return v.z > 1 || d > 120 || G.uiOpen ? null : [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
   }); S.goster(false); on('start', () => { S.goster(true); if (window.KRYZE_C?.mod === 'cok') { const a = Math.random() * 6.283, p = G.player.pos; p.x += Math.sin(a) * 2.4; p.z += Math.cos(a) * 2.4; } }); G.online = S;
 }
