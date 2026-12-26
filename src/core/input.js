@@ -15,7 +15,7 @@ export function initInput(canvas) {
   document.addEventListener('pointerlockchange', () => { inp.locked = !!document.pointerLockElement; });
   canvas.addEventListener('wheel', e => { e.preventDefault(); inp.zoom += Math.sign(e.deltaY); }, { passive: false });
   // --- dokunmatik
-  const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && navigator.maxTouchPoints > 0; if (touch) setTouch();
+  const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && navigator.maxTouchPoints > 0 || window.KRYZE_C?.cihaz === 'mobil'; if (touch) setTouch();
   addEventListener('touchstart', () => { if (!inp.touch) setTouch(); }, { passive: true, once: true });
   function setTouch() { inp.touch = true; document.body.classList.add('touch'); }
   const joy = el('joy'), knob = el('knob'); let jid = null, lid = null, lx = 0, ly = 0, pinch = 0;
