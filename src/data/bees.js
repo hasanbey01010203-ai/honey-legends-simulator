@@ -81,7 +81,15 @@ export const EGGS = [
   { id: 5, name: 'Kraliyet Yumurtası', m: 'egg_5', w: [0, 0, 0, 50, 38, 11, 1], price: () => 3, cur: 'jelly' },
   // icinden ariyla birlikte 10 Kraliyet Jolesi cikar
   { id: 6, name: 'Kutsal Yumurta', m: 'egg_6', w: [0, 0, 0, 14, 50, 30, 6], price: n => 6e10 * 1.65 ** n, cur: 'honey', jole: 10 },
+  { id: 7, name: 'Papatya Yumurtası', m: 'egg_7', w: [10, 58, 28, 3.8, 0.2, 0, 0], price: n => 0.85 * 13000 * 1.41 ** n * FARM(n), cur: 'honey' },
+  { id: 8, name: 'Bal Damlası Yumurtası', m: 'egg_8', w: [0, 28, 52, 18, 1.9, 0.1, 0], price: n => 0.85 * 1.1e6 * 1.43 ** n * FARM(n), cur: 'honey' },
+  { id: 9, name: 'Şeker Yumurtası', m: 'egg_9', w: [0, 0, 47, 43, 9, 1, 0], price: n => 0.85 * 2.4e8 * 1.47 ** n * FARM(n), cur: 'honey' },
+  { id: 10, name: 'Gece Yumurtası', m: 'egg_10', w: [0, 0, 8, 52, 34, 5.6, 0.4], price: n => 1.8e10 * 1.55 ** n, cur: 'honey' },
+  { id: 11, name: 'Elmas Yumurta', m: 'egg_11', w: [0, 0, 0, 0, 48, 43, 9], price: () => 10, cur: 'jelly' },
+  { id: 12, name: 'Sonsuzluk Yumurtası', m: 'egg_12', w: [0, 0, 0, 0, 33, 52, 15], price: n => 2e12 * 1.7 ** n, cur: 'honey' },
 ];
+// magazadaki sira (kayitlar numaraya bagli oldugu icin numaralar degismez)
+export const EGGSIRA = [0, 1, 7, 2, 8, 3, 9, 4, 10, 6, 12, 5, 11];
 export const MAXLV = 25, xpNeed = l => Math.round(20 * 1.42 ** (l - 1));
 export const STARM = [1, 1.6, 2.5, 4, 6.5, 10];
 // Ari kombinasyonlari (takim bonuslari)

@@ -10,7 +10,7 @@ import { sfx } from '../core/audio.js';
 const KEY = 'honey-legends-save', VER = 1;
 export const fresh = () => ({
   v: VER, honey: 0, pollen: 0, jelly: 0, treats: 3, lvl: 1, xp: 0, sp: 0, skills: {}, eq: { tool: 0, bag: 0, mask: -1, boot: -1, wing: -1, glider: -1, armor: -1 }, own: { tool: [0], bag: [0], mask: [], boot: [], wing: [], glider: [], armor: [] },
-  bees: [{ id: 'b_basic', lv: 1, xp: 0, st: 0, a: 1 }], slots: 3, eggs: [1, 0, 0, 0, 0, 0, 0], bought: [0, 0, 0, 0, 0, 0, 0], found: { b_basic: 1 }, visited: { vadi: 1 }, q: { act: { 0: 0 }, done: {} }, achs: {}, chests: {}, decoOwn: [], deco: {}, theme: 0, prestige: 0, races: {}, combos: {}, met: { arda: 1 }, lm: {}, lmF: {}, lc: {}, bty: { k: '', t: '', amt: 0, v: 0, n: 0 }, mg: { t: 0, n: 0 }, codes: {}, wingLv: 1, tut: 0,
+  bees: [{ id: 'b_basic', lv: 1, xp: 0, st: 0, a: 1 }], slots: 3, eggs: EGGS.map((_, i) => (i ? 0 : 1)), bought: EGGS.map(() => 0), found: { b_basic: 1 }, visited: { vadi: 1 }, q: { act: { 0: 0 }, done: {} }, achs: {}, chests: {}, decoOwn: [], deco: {}, theme: 0, prestige: 0, races: {}, combos: {}, met: { arda: 1 }, lm: {}, lmF: {}, lc: {}, bty: { k: '', t: '', amt: 0, v: 0, n: 0 }, mg: { t: 0, n: 0 }, codes: {}, wingLv: 1, tut: 0,
   st: { pollen: 0, honey: 0, kills: 0, bosses: 0, hatched: 0, golds: 0, bestCombo: 0, chests: 0, races: 0, visited: 1, level: 1, quests: 0, fused: 0, prestige: 0, abilities: 0, minis: 0, dist: 0, decors: 0, time: 0, found: 1, spent: 0, bossK: {}, killK: {} },
   acc: { id: '', name: '', t: 0 }, lastF: 'vadi', set: { agather: true, gfx: '', music: 0.6, sfx: 0.8, sens: 1, invY: false, lock: true, fps: true, shake: true }, pos: null, dayT: 0.34, last: Date.now(),
 });
