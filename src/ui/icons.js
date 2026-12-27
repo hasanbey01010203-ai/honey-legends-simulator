@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { clone, models } from '../core/assets.js';
-const S = 144, cache = {}; let sc, cam, rt, cv, cx, buf;
+// Rebirth simgesi cizimdir: bal damlasinin cevresinde donen iki ok
+const OK = '<path d="M20 60A44 44 0 0 1 92 30l10-10 4 38-38-4 11-11A27 27 0 0 0 38 62z"/>', REBSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><g fill="#4cc23f" stroke="#3b2410" stroke-width="7" stroke-linejoin="round">${OK}<g transform="rotate(180 64 64)">${OK}</g></g><path d="M64 42c9 12 13 18 13 25a13 13 0 0 1-26 0c0-7 4-13 13-25z" fill="#ffb01f" stroke="#3b2410" stroke-width="5"/></svg>`;
+const S = 144, cache = { ic_reb: 'data:image/svg+xml,' + encodeURIComponent(REBSVG) }; let sc, cam, rt, cv, cx, buf;
 export const ic = (n, c = '') => (cache[n] ? `<img class="${c}" src="${cache[n]}" alt="" draggable="false">` : `<img class="${c}" data-ic="${n}" alt="" draggable="false">`);
 function setup() {
   sc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); const a = new THREE.DirectionalLight('#fff4dc', 2.9), b = new THREE.DirectionalLight('#9ac8ff', 1.3); a.position.set(-2, 4, 4); b.position.set(3, 1, -3); sc.add(a, b, new THREE.HemisphereLight('#ffffff', '#c8a878', 1.7));

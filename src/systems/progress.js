@@ -5,6 +5,7 @@ import { BEES, BBY, EGGS, RAR, COMBOS, STARM, xpNeed, MAXLV } from '../data/bees
 import { ZONES, ZBY } from '../data/zones.js';
 import { kupa } from '../data/bosses.js';
 import { QUESTS, ACHS, SKILLS, DECOS, NPCS } from '../data/content.js';
+import { REB } from '../data/rebirth.js';
 import { sfx } from '../core/audio.js';
 
 const KEY = 'honey-legends-save', VER = 1;
@@ -40,7 +41,7 @@ export function recalc() {
   for (const k of SKILLS) { const l = s.skills[k.id] || 0; if (l) ADD.has(k.k) ? (a[k.k] += k.v * l) : k.k === 'dashCd' ? (a.dashCd *= 1 - k.v * l) : (a[k.k] *= 1 + k.v * l); }
   for (const i of Object.values(s.deco)) if (DECOS[i]) ap(DECOS[i].b);
   const L = active(), t = { set: new Set(), el: [0, 0, 0], rar: [0, 0, 0, 0, 0, 0, 0] }; for (const b of L) { const d = BBY[b.id]; t.set.add(b.id); t.el[d.el]++; t.rar[d.r]++; } G.combosOn = COMBOS.filter(c => c.t(t)); for (const c of G.combosOn) { ap(c.b); if (!s.combos[c.n]) { s.combos[c.n] = 1; if (G.started) emit('combo', c); } } prog('synergy', 0, Object.keys(s.combos).length, true);
-  for (const b of buffs) ap({ [b.k]: b.m }); const pr = 1 + s.prestige * 0.6; a.pollen *= pr; { const n = kupa(s) * 0.03; a.atk *= 1 + n; a.pollen *= 1 + n; } a.honey *= (1 + s.prestige * 0.25) * altinB(); if (G.weather) ap(G.weather.b || {}); a.airJ += s.eq.wing >= 0 ? Math.floor((s.wingLv - 1) / 3) : 0;
+  for (const b of buffs) ap({ [b.k]: b.m }); const pr = 1 + s.prestige * 0.6; a.pollen *= pr; { const n = kupa(s) * 0.03; a.atk *= 1 + n; a.pollen *= 1 + n; } a.atk *= 1 + s.prestige * 0.5; a.honey *= (1 + s.prestige * 0.25) * altinB(); for (let i = Math.min(s.prestige, REB.length); i--;) ap(REB[i].b); if (G.weather) ap(G.weather.b || {}); a.airJ += s.eq.wing >= 0 ? Math.floor((s.wingLv - 1) / 3) : 0;
   Object.assign(G.stats, a, { sinirsiz: !!s.tlz?.canta, tool: TOOLS[s.eq.tool], capacity: Math.round(BAGS[s.eq.bag].cap * a.cap * pr), speed: 9.2 * a.speed * (s.eq.wing >= 0 ? 1 + (s.wingLv - 1) * 0.012 : 1), jump: 12.6 * Math.sqrt(a.jump), airJumps: a.airJ, dash: 30 + a.speed * 6, hp: Math.round((100 + s.lvl * 8) * a.hp), hpRegen: 0.02, armor: Math.min(0.75, a.armor) });
   G.beeCount = s.bees.length; G.maxed = L.length;
 }
@@ -86,12 +87,19 @@ export function xp(n) { const s = G.save; s.xp += n * G.stats.xp; let u = 0; whi
 export function learn(k) { const s = G.save, l = s.skills[k.id] || 0; if (l >= k.max || s.sp < 1 || (k.req && !s.skills[k.req])) { sfx('err'); return false; } s.sp--; s.skills[k.id] = l + 1; prog('skill', 0, 1); recalc(); sfx('buy'); return true; }
 export function resetSkills() { const s = G.save; if (s.jelly < 1) { sfx('err'); emit('toast', 'Sıfırlamak için 1 Kraliyet Jölesi gerekli.'); return; } s.jelly--; s.sp += Object.values(s.skills).reduce((a, b) => a + b, 0); s.skills = {}; recalc(); sfx('buy'); }
 // ---- prestij
-// Altin Kovan: sonu olmayan yukseltme, yeniden dogusta kalir
+// Altin Kovan: sonu olmayan yukseltme, rebirth atinca sifirlanir
 export const altinB = () => 1.15 ** G.save.altin, altinCost = () => 1e18 * 1.2 ** G.save.altin;
 export function buyAltin() { const s = G.save; if (!spend(altinCost())) return false; s.altin++; if (s.altin % 10 === 0) s.jelly += 10; recalc(); sfx('rare'); save(); return true; }
-export const presCost = () => 1e12 * 30 ** G.save.prestige;
-export const presGain = () => Math.max(1, Math.floor(3 + 2 * G.save.prestige + Math.log10(Math.max(1, G.save.honey / presCost())) * 3));
-export function prestige() { const s = G.save; if (s.honey < presCost()) return false; const j = presGain(), f = fresh(); s.jelly += j; s.prestige++; s.st.prestige = s.prestige; Object.assign(s, { honey: 0, pollen: 0, eq: { ...f.eq, wing: s.eq.wing, glider: s.eq.glider }, own: { ...f.own, wing: s.own.wing, glider: s.own.glider }, bought: f.bought, yk: 0 }); s.eggs[3]++; prog('prestige', 0, 1); recalc(); emit('dress'); emit('prestige', j); sfx('rare'); save(); return true; }
+// Rebirth: petler, pet yerleri (kovan gozu), yumurta, jole, kurabiye ve TL ile alinanlar kalir; bal, seviye, beceri, esya, sus ve Altin Kovan sifirlanir
+export const REBMAX = REB.length, presBitti = () => G.save.prestige >= REBMAX, presCost = () => REB[Math.min(G.save.prestige, REBMAX - 1)].bal, presOk = () => !presBitti() && G.save.honey >= presCost();
+export const presJole = n => 3 + 2 * n;
+export function prestige() {
+  const s = G.save; if (!presOk() || G.race || G.boss) return false; const q = REB[s.prestige], f = fresh();
+  s.jelly += presJole(s.prestige); s.eggs[q.e[0]] += q.e[1]; s.prestige++; s.st.prestige = s.prestige;
+  for (const k of ['honey', 'pollen', 'lvl', 'xp', 'sp', 'skills', 'eq', 'own', 'bought', 'yk', 'wingLv', 'altin', 'decoOwn', 'deco', 'gelir']) s[k] = f[k];
+  G.hiz = G.kazan = 0; G.converting = false; buffs.length = 0;
+  prog('prestige', 0, 1); recalc(); if (G.player) G.player.hp = G.stats.hp; emit('dress'); emit('deco'); emit('hive'); emit('prestige', q); sfx('rare'); save(); return q;
+}
 
 // ---- gorevler: 3'e kadar aktif; NPC'lerin zinciri sirayla acilir
 export function prog(type, tgt, n, abs) { const a = G.save.q.act, b = G.save.bty; if (b.k === type && b.v < b.amt && (b.t === tgt || b.t === 'any')) { b.v = abs ? Math.max(b.v, n) : b.v + n; if (b.v >= b.amt) emit('btyDone'); } for (const i in a) { const q = QUESTS[i]; if (q.type !== type || !(q.tgt === tgt || q.tgt === 'any' || (type === 'rarity' && q.tgt === tgt))) continue; const was = a[i]; a[i] = abs ? Math.max(a[i], n) : a[i] + n; if (was < q.amt && a[i] >= q.amt) { emit('questReady', q); } } }
