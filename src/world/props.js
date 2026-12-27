@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G, rng, noise, fbm, smooth, emit } from '../core/state.js';
 import { geo, models, MAT_WORLD, MAT_SWAY, clone, makeMat } from '../core/assets.js';
 import { terrainY, pathAt, slopeAt, grassAt, clearGrass, VOLC, LAVA, GDUZ, DENIZ } from './terrain.js';
+import { buildMakine } from './makine3d.js';
 import { buildBalon } from './balon.js';
 import { circle, box, solids, groundAt } from './physics.js';
 import { BOSSES } from '../data/bosses.js';
@@ -59,6 +60,7 @@ export function buildWorld() {
   const house = (n, x, z, ry) => { const y = P(n, x, z, ry, 1, -0.1); box(x, z, 3.1, 2.6, ry, y - 1, y + 5.4); box(x, z, 3.2, 1.2, ry, y + 5, y + 6.6); reserve(x, z, 5.5); lamp(x + Math.sin(ry) * 4, y + 2.5, z + Math.cos(ry) * 4, '#ffd48a', 0, 35); };
   house('house_a', 34, 47, -1.75); house('house_b', 33, 63, -2.1); house('house_c', -14, 78, 2.7); house('house_a', -40, 71, 2.1); house('house_c', -42, 34, 1.5);
   { const y = P('windmill', -26, 6, 0.6); solidOf('windmill', -26, y, 6, 1); reserve(-26, 6, 5); const b = clone('windmill_blades'); b.position.set(-26 + Math.sin(0.6) * 2.9, y + 7.6, 6 + Math.cos(0.6) * 2.9); b.rotation.y = 0.6; G.scene.add(b); G.blades = b; }
+  buildMakine((x, z) => { const y = terrainY(x, z); circle(x, z, 2.2, y - 1, y + 3.4); reserve(x, z, 4.2); clearGrass(x, z, 3.2); clearGrass(x, z - 3, 2.4); lamp(x, y + 2.6, z - 1.5, '#ffe0b0', 0, 45); return y; });
   { const y = P('well', -8, 38, 0.4); solidOf('well', -8, y, 38, 1); reserve(-8, 38, 2.5); }
   for (const [x, z, ry] of [[-5, 28, 0.9], [5, 44, -1.5], [-6, 58, 1.4], [6, 67, -2.2]]) { P('bench', x, z, ry); reserve(x, z, 1.8); }
   for (const [x, z] of [[4, 20], [-4.5, 46], [4.5, 57], [3, -6], [-20, 31], [-44, 24], [32, 36], [36, 33], [70, 19], [-70, 18], [5, -24]]) { const y = P('lamp', x, z, R() * 6); solidOf('lamp', x, y, z, 1); lamp(x, y + 3.2, z, '#ffc870', 0, 50); reserve(x, z, 1); }

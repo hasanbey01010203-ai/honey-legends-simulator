@@ -1,3 +1,4 @@
+import { mutla } from './systems/makine.js';
 import { EQ } from './data/equipment.js';
 import { updateBalon } from './world/balon.js';
 import * as THREE from 'three';
@@ -73,6 +74,6 @@ function loop(now) {
   fn++; ft += raw; if (ft >= 0.5) { G.fps = Math.round(fn / ft); fn = ft = 0; // dinamik cozunurluk: kare hizi duserse kademeli azalt
     if (G.save.set.auto !== false) { slow = G.fps < 48 ? slow + 1 : G.fps > 57 ? slow - 0.34 : 0; if (slow > 5 && G.prScale > 0.6) { G.prScale -= 0.1; slow = 0; boy = resize; } else if (slow > 7 && G.fps < 34 && G.prScale <= 0.61 && !G.save.set.gfx && G.gfxId !== 'low') { slow = 0; const y = { ultra: 'high', high: 'med', med: 'low' }[G.gfxId]; boy = () => G.applyGfx(y); } else if (slow < -12 && G.prScale < 1) { G.prScale = Math.min(1, G.prScale + 0.1); slow = 0; boy = resize; } } }
 }
-const gorev = { P: gP, Q: gQ, T: gT, W: gW }; G.step = step; G.dbg = { EQ, EGGS, gorev, bul, solids, GAL, on, prestige, prog: questProg, startEvent, summon, startRace, startArena, dress: () => emit('dress'), swing, PATHS, BRIDGES, SKYBR, ZONES, blocked, groundAt, terrainY, inCave, setWeather, hurtEnemy, damage, ability, syncBees, BEES, get bees() { return bees; } }; on('dress', () => dress()); addEventListener('resize', () => G.gfx && G.camera && post && resize()); addEventListener('orientationchange', () => setTimeout(() => G.ready && resize(), 300));
+const gorev = { P: gP, Q: gQ, T: gT, W: gW }; G.step = step; G.dbg = { mutla, EQ, EGGS, gorev, bul, solids, GAL, on, prestige, prog: questProg, startEvent, summon, startRace, startArena, dress: () => emit('dress'), swing, PATHS, BRIDGES, SKYBR, ZONES, blocked, groundAt, terrainY, inCave, setWeather, hurtEnemy, damage, ability, syncBees, BEES, get bees() { return bees; } }; on('dress', () => dress()); addEventListener('resize', () => G.gfx && G.camera && post && resize()); addEventListener('orientationchange', () => setTimeout(() => G.ready && resize(), 300));
 addEventListener('pagehide', save); addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); suspend(document.hidden); last = performance.now(); });
 boot().catch(fail);

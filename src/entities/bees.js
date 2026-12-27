@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, rand, pick, damp, angDamp, clamp, emit, on, lerp } from '../core/state.js';
-import { clone } from '../core/assets.js';
+import { clone, makeMat } from '../core/assets.js';
+import { MUT, turK } from '../data/mutasyon.js';
 import { BBY, RAR } from '../data/bees.js';
 import { active, addPollen, addHoney, addBuff, beePow, beeXp, prog, income, xp } from '../systems/progress.js';
 import { fieldAt, query, take, regrow, spawnGold } from '../world/flowers.js';
@@ -10,12 +11,14 @@ import { sfx } from '../core/audio.js';
 import { hurtEnemy, nearestEnemies } from './enemies.js';
 import { dropOrbs, magnet } from '../systems/world.js';
 
+// altin ve gokkusagi petlerin malzemeleri (govde, kanat)
+let TM; const turMat = v => { if (!TM) { const y = (c, e) => { const m = makeMat({ rough: 0.28, metal: 0.45 }), k = makeMat({ side: THREE.DoubleSide, rough: 0.25 }); for (const q of [m, k]) { q.color.set(c); q.emissive.set(c); q.emissiveIntensity = e; } return [m, k]; }; TM = [null, y('#ffbe1a', 0.32), y('#ff6ad8', 0.35)]; } return TM[v] || []; };
 export let bees = []; const v = new THREE.Vector3(), zones = [];
 const HG = new THREE.TorusGeometry(1, 0.04, 6, 40), HM = {}; // mitik ve ustu petler ile dev petlerin isikli halkasi
 const hale = (o, c) => { const k = new THREE.Box3().setFromObject(o).getSize(v), h = new THREE.Mesh(HG, (HM[c] ||= new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1, roughness: 0.4 }))); h.scale.setScalar(Math.max(k.x, k.z) * 0.62); h.rotation.x = 1.95; h.position.y = k.y * 0.45; return h; };
 export function syncBees() {
   const L = active(), old = new Map(bees.map(b => [b.d, b])); const keep = [];
-  for (const d of L) { let b = old.get(d); if (b && b.id === d.id) { old.delete(d); keep.push(b); } else { const o = clone(d.id); const w = clone(d.id + '_wing'), g = new THREE.Group(), wr = w.clone(), m = new THREE.Group(); w.castShadow = wr.castShadow = false; const wp = w.position.clone(); w.position.set(0, 0, 0); wr.position.set(0, 0, 0); const L1 = new THREE.Group(), R1 = new THREE.Group(); L1.add(w); L1.position.copy(wp); R1.add(wr); R1.position.set(-wp.x, wp.y, wp.z); R1.scale.x = -1; m.add(o, L1, R1); if (BBY[d.id].tl === undefined && (BBY[d.id].r >= 4 || d.h)) m.add(hale(o, BBY[d.id].tr)); g.add(m); const P = G.player.pos; g.position.set(P.x + rand(-3, 3), P.y + 5, P.z + rand(-3, 3)); G.scene.add(g); b = { d, id: d.id, t: BBY[d.id], g, m, L: L1, R: R1, v: new THREE.Vector3(), ph: rand(6.28), s: 'follow', w: rand(1), cd: rand(4, 12), yaw: 0 }; keep.push(b); } b.g.scale.setScalar((0.56 + d.st * 0.05 + b.t.r * 0.025) * (d.h ? 1.8 : 1)); }
+  for (const d of L) { let b = old.get(d); if (b && b.id === d.id && b.vr === (d.v || 0)) { old.delete(d); keep.push(b); } else { const [gm, km] = turMat(d.v), o = clone(d.id, gm); const w = clone(d.id + '_wing', km), g = new THREE.Group(), wr = w.clone(), m = new THREE.Group(); w.castShadow = wr.castShadow = false; const wp = w.position.clone(); w.position.set(0, 0, 0); wr.position.set(0, 0, 0); const L1 = new THREE.Group(), R1 = new THREE.Group(); L1.add(w); L1.position.copy(wp); R1.add(wr); R1.position.set(-wp.x, wp.y, wp.z); R1.scale.x = -1; m.add(o, L1, R1); if (BBY[d.id].tl === undefined && (BBY[d.id].r >= 4 || d.h)) m.add(hale(o, BBY[d.id].tr)); g.add(m); const P = G.player.pos; g.position.set(P.x + rand(-3, 3), P.y + 5, P.z + rand(-3, 3)); G.scene.add(g); b = { d, id: d.id, vr: d.v || 0, t: BBY[d.id], g, m, L: L1, R: R1, v: new THREE.Vector3(), ph: rand(6.28), s: 'follow', w: rand(1), cd: rand(4, 12), yaw: 0 }; keep.push(b); } b.g.scale.setScalar((0.56 + d.st * 0.05 + b.t.r * 0.025) * (d.h ? 1.8 : 1)); }
   for (const b of old.values()) G.scene.remove(b.g); bees = keep; [...bees].sort((a, b) => beePow(b.d) - beePow(a.d)).forEach((b, i) => (b.sira = i)); G.beesE = bees;
 }
 const GA = 2.39996;
@@ -23,7 +26,7 @@ function gather(F, x, z, r, amt, mul, b, y) { // alan hasadi (yetenekler)
   if (!F) return 0; let s = 0, n = 0; query(F, x, z, r, f => { const t = take(f, amt); if (t > 0.02) { s += t * (f.el === b.t.el ? 1.5 : 1); n++; if (Math.random() < 0.35) part(f.x, f.y + 0.7, f.z, { c: F.z.fl[f.el], sp: 1.5, vy: 2.2, size: 0.3, life: 0.7, home: Math.random() < 0.5 ? G.player.pos : undefined }); } });
   if (!n) return 0; const g = G.stats.tool.pow * F.z.val * G.stats.pollen * G.stats.beePollen * beePow(b.d) * mul * 0.5 * (s / Math.sqrt(n)); const q = addPollen(g, F.z); if (q) emit('float', { x, y: (y ?? F.list[0].y) + 2.2, z, t: '+' + G.fmt(q), c: RAR[b.t.r].c, s: 1.25 }); return q;
 }
-const atkOf = b => G.stats.tool.dmg * 0.34 * b.t.atk * (1 + (b.d.lv - 1) * 0.12) * (1 + b.d.st * 0.5) * G.stats.atk;
+const atkOf = b => G.stats.tool.dmg * 0.34 * b.t.atk * (1 + (b.d.lv - 1) * 0.12) * (1 + b.d.st * 0.5) * turK(b.d) * G.stats.atk;
 const later = []; const after = (t, f) => later.push({ t, f });
 export function ability(b) {
   const [k, A, B, C] = b.t.ab, F = b.F || fieldAt(G.player.pos.x, G.player.pos.z, G.player.pos.y), p = b.g.position, c = b.t.tr, x = p.x, z = p.z, y = F ? (F.z.sky ? F.z.y : F.list[0].y) : groundAt(x, z, p.y), P = G.player, dmg = atkOf(b), en = (r, X = x, Z = z) => nearestEnemies(X, Z, r); G.save.st.abilities++;
@@ -64,6 +67,8 @@ export function ability(b) {
   sfx('magic');
 }
 export function updateBees(dt) {
+  if (TM) for (const m of TM[2]) { m.color.setHSL((G.time * 0.13) % 1, 0.85, 0.62); m.emissive.copy(m.color); }
+  const yakin = Math.max(3, (G.player.cd * 0.72) ** 2); // kamerayla oyuncu arasina giren petler onu kapatmasin
   for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const f = later[i].f; later.splice(i, 1); f(); }
   for (let i = zones.length - 1; i >= 0; i--) { const q = zones[i]; q.t -= dt; q.n -= dt; const a = G.time * 3; if (q.k === 'hole') { for (let j = 0; j < 3; j++) { const t = rand(6.28), r = q.r * rand(0.5, 1); part(q.x + Math.cos(t) * r, q.y + rand(0.3, 2.4), q.z + Math.sin(t) * r, { c: [q.c, '#fff', '#8ac8ff'], sp: 0.2, vx: -Math.cos(t) * r * 1.7 - Math.sin(t) * 5, vz: -Math.sin(t) * r * 1.7 + Math.cos(t) * 5, life: 0.6, size: 0.45, b: 2, drag: 0 }); } } else if (q.k === 'sunbeam') for (let j = 0; j < 4; j++) part(q.x + rand(-q.r, q.r) * 0.6, q.y + rand(3, 12), q.z + rand(-q.r, q.r) * 0.6, { c: q.c, t: 'streak', vy: -14, sp: 0.2, size: 1.7, life: 0.5, b: 2, drag: 0 }); else for (let j = 0; j < 2; j++) part(q.x + Math.cos(a + j * 3.14) * q.r * 0.8, q.y + 0.6, q.z + Math.sin(a + j * 3.14) * q.r * 0.8, { c: q.c, sp: 1, size: 0.6, vy: 1, b: 1.6 });
     if (q.n <= 0) { q.n = 0.4; ring(q.x, q.y, q.z, q.r, q.c, 0.5, 1.6); gather(q.F, q.x, q.z, q.r, q.k === 'hole' ? 0.4 : 0.2, q.m * (q.k === 'hole' ? 0.4 : 0.26), q.b); for (const e of nearestEnemies(q.x, q.z, q.r)) hurtEnemy(e, atkOf(q.b) * q.m * 0.35, q.c); } if (q.t <= 0) zones.splice(i, 1); }
@@ -82,7 +87,7 @@ export function updateBees(dt) {
     // ayrisma: ic ice gecmesinler
     let ax = 0, ay = 0, az = 0; for (let j = 0; j < n; j++) if (j !== i) { const o = bees[j].g.position, dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < 1.21 && d2 > 1e-5) { const k = (1.1 - Math.sqrt(d2)) * 9 / Math.sqrt(d2); ax += dx * k; ay += dy * k; az += dz * k; } }
     v.set(tx - p.x, ty - p.y, tz - p.z); const d = v.length(); v.multiplyScalar(Math.min(sp, d * 5.5) / Math.max(d, 0.001)); b.v.x = damp(b.v.x, v.x + ax, 7, dt); b.v.y = damp(b.v.y, v.y + ay, 7, dt); b.v.z = damp(b.v.z, v.z + az, 7, dt); p.addScaledVector(b.v, dt);
-    const hs = Math.hypot(b.v.x, b.v.z), ty2 = b.s === 'atk' && foes[0] ? Math.atan2(foes[0].pos.x - p.x, foes[0].pos.z - p.z) : hs > 1.2 ? Math.atan2(b.v.x, b.v.z) : P.face; const py = b.yaw; b.yaw = angDamp(b.yaw, ty2, 7, dt); b.g.rotation.y = b.yaw; b.g.visible = b.sira < G.gfx.ari && p.distanceToSquared(G.camera.position) > 3; const turn = clamp((b.yaw - py) / Math.max(dt, 0.001), -4, 4);
+    const hs = Math.hypot(b.v.x, b.v.z), ty2 = b.s === 'atk' && foes[0] ? Math.atan2(foes[0].pos.x - p.x, foes[0].pos.z - p.z) : hs > 1.2 ? Math.atan2(b.v.x, b.v.z) : P.face; const py = b.yaw; b.yaw = angDamp(b.yaw, ty2, 7, dt); b.g.rotation.y = b.yaw; b.g.visible = b.sira < G.gfx.ari && p.distanceToSquared(G.camera.position) > yakin; if (b.d.mu && b.g.visible && Math.random() < dt * 3.5 * G.gfx.parts) part(p.x + rand(-0.4, 0.4), p.y + rand(-0.2, 0.5), p.z + rand(-0.4, 0.4), { c: MUT[b.d.mu]?.c || '#fff', t: 'star', sp: 0.4, vy: 0.5, size: 0.42, life: 0.9, b: 2 }); const turn = clamp((b.yaw - py) / Math.max(dt, 0.001), -4, 4);
     b.m.rotation.x = damp(b.m.rotation.x, clamp(hs * 0.035, 0, 0.55) + (b.s === 'pick' ? 0.5 : 0) + clamp(-b.v.y * 0.05, -0.3, 0.3), 8, dt); b.m.rotation.z = damp(b.m.rotation.z, -turn * 0.14 + (T.fly === 'dance' ? Math.sin(t * 5 + h) * 0.3 : 0), 8, dt); if (T.fly === 'mech') b.m.rotation.x *= 0.5;
     const wf = T.fly === 'heavy' ? 34 : T.fly === 'sleepy' ? 20 : T.fly === 'ghost' ? 13 : T.fly === 'royal' ? 15 : T.fly === 'glide' ? 19 : 44, wa = Math.sin(t * wf + h) * (wf < 25 ? 0.75 : 0.6); b.L.rotation.z = 0.25 + wa; b.R.rotation.z = -0.25 - wa; const bre = 1 + Math.sin(t * 6 + h) * 0.02; b.m.scale.set(bre, 2 - bre, bre);
     if (T.r >= 2 && b.g.visible && Math.random() < dt * (1.5 + T.r * 2.2) * G.gfx.parts) part(p.x, p.y, p.z, { c: T.r >= 4 ? [T.tr, '#fff'] : T.tr, t: T.r >= 3 ? 'star' : 'dot', sp: 0.3, size: 0.18 + T.r * 0.035, life: 0.8, b: 1.7 });

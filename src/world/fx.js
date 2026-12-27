@@ -35,7 +35,7 @@ export function updateFx(dt) {
   const P = G.player.pos, q = G.gfx.parts;
   acc += dt * 26 * q; const A = AMB[G.zone?.amb || 'pollen'], ng = G.night > 0.6 && G.zone && !G.zone.cave && !G.zone.sky && G.zone.id !== 'buz' && G.zone.id !== 'volkan';
   while (acc > 1) { acc--; const x = P.x + rand(-24, 24), z = P.z + rand(-24, 24); const o = ng && Math.random() < 0.5 ? AMB.fire : A; part(x, P.y + (o.vy < -0.5 ? rand(4, 13) : rand(0.3, 6)), z, { ...o, g: 0, drag: 0, tw: 1, a: 0.85 }); }
-  const w = G.weather; if (w?.rain && !(G.amb.cave > 0.5) && P.x < 700) { wacc += dt * 420 * w.rain * q; const sn = G.zone?.id === 'buz'; while (wacc > 1) { wacc--; part(P.x + rand(-20, 20), P.y + rand(7, 15), P.z + rand(-20, 20), sn ? { ...AMB.snow, vy: -6, drag: 0, life: 2 } : { c: w.honey ? '#ffc83a' : '#a8d8ff', t: 'streak', size: 0.75, vy: -26, vx: 3, sp: 0.2, life: 0.55, drag: 0, a: 0.55, b: 1 }); } }
+  const w = G.weather; if (w?.rain && !(G.amb.cave > 0.5) && P.x < 700) { wacc += dt * 420 * w.rain * q; const sn = w.snow || G.zone?.id === 'buz'; while (wacc > 1) { wacc--; part(P.x + rand(-20, 20), P.y + rand(7, 15), P.z + rand(-20, 20), sn ? { ...AMB.snow, size: w.snow ? 0.34 : 0.17, vy: -6, drag: 0, life: 2 } : { c: w.honey ? '#ffc83a' : '#a8d8ff', t: 'streak', size: 0.75, vy: -26, vx: 3, sp: 0.2, life: 0.55, drag: 0, a: 0.55, b: 1 }); } }
   for (let i = 0; i < N; i++) {
     const d = D[i]; if (d.l <= 0) { if (siz[i * 2]) siz[i * 2] = 0; continue; } d.l -= dt; const k = Math.exp(-d.dr * dt); d.vx *= k; d.vy = d.vy * k - d.g * dt; d.vz *= k;
     if (d.home) { const f = 1 - d.l / d.m, h = d.home; d.vx += (h.x - d.x) * f * dt * 60; d.vy += (h.y + 1.2 - d.y) * f * dt * 60; d.vz += (h.z - d.z) * f * dt * 60; }

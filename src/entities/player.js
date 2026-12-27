@@ -30,7 +30,7 @@ export class Rig { // eklemli blok karakter (oyuncu + NPC)
 }
 export function buildPlayer() {
   const mat = makeMat(); const r = new Rig('player', mat); G.scene.add(r.g); r.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const sp = ZONES[0].spawn, s = G.save.pos; const p = { rig: r, mat, pos: new THREE.Vector3(sp[0], 6, sp[1]), vel: new THREE.Vector3(), yaw: 0, face: Math.PI, pitch: 0.32, dist: 9, cd: 9, air: 0, jumps: 0, swing: 0, hp: 100, st: {}, inv: 0, eq: {}, dash: 0, coy: 0 };
+  const sp = ZONES[0].spawn, s = G.save.pos; const p = { rig: r, mat, pos: new THREE.Vector3(sp[0], 6, sp[1]), vel: new THREE.Vector3(), yaw: 0, face: Math.PI, pitch: 0.36, dist: 13, cd: 13, air: 0, jumps: 0, swing: 0, hp: 100, st: {}, inv: 0, eq: {}, dash: 0, coy: 0 };
   if (s && isFinite(s[0] + s[1] + s[2])) p.pos.set(s[0], s[1] + 0.3, s[2]); if (s && s[3] !== undefined) p.yaw = s[3];
   p.glider = new THREE.Group(); p.glider.position.y = 2.75; p.glider.visible = false; r.g.add(p.glider); kanatYeri(p); G.player = p; U.playerPos.value = p.pos; dress(); return p;
 }
@@ -92,11 +92,11 @@ export function updatePlayer(dt) {
 }
 const head = new THREE.Vector3(), dirv = new THREE.Vector3();
 export function camera(dt) {
-  const p = G.player, c = G.camera, s = G.save.set.sens * 0.0042; if (!G.uiOpen) { p.yaw -= inp.dx * s; p.pitch = clamp(p.pitch + inp.dy * s * (G.save.set.invY ? -1 : 1), -0.55, 1.42); p.dist = clamp(p.dist + inp.zoom * 1.4, 3.2, 26); } inp.dx = inp.dy = inp.zoom = 0;
+  const p = G.player, c = G.camera, s = G.save.set.sens * 0.0042; if (!G.uiOpen) { p.yaw -= inp.dx * s; p.pitch = clamp(p.pitch + inp.dy * s * (G.save.set.invY ? -1 : 1), -0.55, 1.42); if (inp.zoom) G.save.set.uzak = clamp((G.save.set.uzak || 13) + inp.zoom * 1.4, 3.2, 26); } p.dist = clamp(+G.save.set.uzak || 13, 3.2, 26); inp.dx = inp.dy = inp.zoom = 0;
   head.set(p.pos.x, p.pos.y + 2.15 - (p.st.swim ? 0.4 : 0), p.pos.z); const cp = Math.cos(p.pitch); dirv.set(Math.sin(p.yaw) * cp, Math.sin(p.pitch), Math.cos(p.yaw) * cp);
   let d = p.dist; const cave = inCave(p.pos.x, p.pos.y, p.pos.z), n = 26; for (let i = 1; i <= n; i++) { const t = (i / n) * p.dist; if (t > 0.6 && blocked(head.x + dirv.x * t, head.y + dirv.y * t, head.z + dirv.z * t, cave)) { d = Math.max(0.35, t - 0.45 - p.dist / n); break; } }
   p.cd = d < p.cd ? damp(p.cd, d, 28, dt) : damp(p.cd, d, 5, dt); if (G.camSnap) { p.cd = d; G.camSnap = false; } if (p.cd > d + 0.6) p.cd = d + 0.6;
   c.position.copy(head).addScaledVector(dirv, p.cd); c.position.y = Math.max(c.position.y, terrainY(c.position.x, c.position.z) + 0.3, p.st.swim ? 0.3 : -1e3);
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt); const k = G.shake * 0.5; c.position.x += rand(-k, k); c.position.y += rand(-k, k); } c.lookAt(head);
-  p.rig.g.visible = p.cd > 1.5; const fov = 62 + clamp(p.moving - 12, 0, 14) * 0.5; if (Math.abs(c.fov - fov) > 0.05) { c.fov = damp(c.fov, fov, 5, dt); c.updateProjectionMatrix(); }
+  p.rig.g.visible = p.cd > 1.5; const fov = (c.aspect < 1 ? 74 : 66) + clamp(p.moving - 12, 0, 14) * 0.5; if (Math.abs(c.fov - fov) > 0.05) { c.fov = damp(c.fov, fov, 5, dt); c.updateProjectionMatrix(); }
 }

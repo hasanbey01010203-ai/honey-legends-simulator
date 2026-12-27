@@ -3,15 +3,16 @@
 import { G, emit } from '../core/state.js';
 import { BBY, RAR, ELI, MAXLV } from '../data/bees.js';
 import { recalc, save, beePow } from './progress.js';
+import { TUR, MUT, turAd } from '../data/mutasyon.js';
 import { ic } from '../ui/icons.js';
 import { sfx } from '../core/audio.js';
 import { uiAc, uiKapa } from './dukkan.js';
 const SURE = 5, ENCOK = 6; let T = null, d, sonIstek = 0; const biten = new Map();
 const yolla = (k, tk, x) => G.online?.olay({ tk, k, no: T?.no, ...x });
 const esc = s => String(s).replace(/[<>&"'`]/g, ''), tam = (x, u) => (Number.isInteger(x) && x >= 0 && x <= u ? x : 0);
-const kisa = b => [b.id, b.lv, Math.round(b.xp) || 0, b.st, b.h ? 1 : 0];
+const kisa = b => [b.id, b.lv, Math.round(b.xp) || 0, b.st, b.h ? 1 : 0, b.v || 0, b.mu || 0];
 // karsidan gelen teklife guvenilmez: yalniz bilinen, TL ile alinmamis petler ve gecerli sayilar alinir
-const oku = o => { if (!o || !Array.isArray(o.p)) return null; const p = []; for (const q of o.p.slice(0, ENCOK)) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !Object.hasOwn(BBY, q[0]) || BBY[q[0]].tl !== undefined) return null; const lv = tam(q[1], MAXLV); if (!lv || !Number.isInteger(q[3]) || q[3] < 0 || q[3] > 5) return null; p.push({ id: q[0], lv, xp: tam(q[2], 1e12), st: q[3], a: 0, ...(q[4] ? { h: 1 } : {}) }); } return { p, j: tam(o.j, 1e6), t: tam(o.t, 1e7), v: tam(o.v, 1e9) }; };
+const oku = o => { if (!o || !Array.isArray(o.p)) return null; const p = []; for (const q of o.p.slice(0, ENCOK)) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !Object.hasOwn(BBY, q[0]) || BBY[q[0]].tl !== undefined) return null; const lv = tam(q[1], MAXLV); if (!lv || !Number.isInteger(q[3]) || q[3] < 0 || q[3] > 5) return null; p.push({ id: q[0], lv, xp: tam(q[2], 1e12), st: q[3], a: 0, ...(q[4] ? { h: 1 } : {}), ...(TUR[q[5]] ? { v: q[5] } : {}), ...(typeof q[6] === 'string' && Object.hasOwn(MUT, q[6]) ? { mu: q[6] } : {}) }); } return { p, j: tam(o.j, 1e6), t: tam(o.t, 1e7), v: tam(o.v, 1e9) }; };
 const yeni = (k, no) => ({ k: k.id, ad: esc(k.ad), no, ben: { p: [], j: 0, t: 0, v: 0 }, o: { p: [], j: 0, t: 0, v: 0 }, benOk: 0, oOk: 0, son: 0, kilit: 0, oHazir: 0 });
 const bos = q => !q.p.length && !q.j && !q.t;
 function pencere() { if (d) return d; d = document.createElement('dialog'); d.id = 'tks'; for (const t of ['keydown', 'keyup', 'keypress', 'pointerdown', 'mousedown', 'touchstart', 'wheel']) d.addEventListener(t, e => e.stopPropagation()); d.addEventListener('click', tik); d.addEventListener('change', degis); d.addEventListener('cancel', e => { e.preventDefault(); kapat(); }); d.addEventListener('close', uiKapa); document.body.append(d); return d; }
@@ -45,7 +46,7 @@ function uygula() {
   const s = G.save, q = T.ben, o = T.o, ad = T.ad; biten.set(T.no, { k: T.k, a: q.v, b: o.v }); s.bees = s.bees.filter(b => !q.p.includes(b)); const yer = s.slots - s.bees.filter(b => b.a).length; o.p.forEach((b, i) => { b.a = i < yer ? 1 : 0; s.bees.push(b); s.found[b.id] = (s.found[b.id] || 0) + 1; }); if (!s.bees.some(b => b.a)) s.bees[0].a = 1;
   s.jelly += o.j - q.j; s.treats += o.t - q.t; yolla(T.k, 'hazir', { a: q.v, b: o.v }); recalc(); save(); emit('hive'); sfx('rare'); bitir(`Takas tamam! ${ad} ile değiş tokuş yaptın.`, 'gold');
 }
-const kart = (b, x) => { const t = BBY[b.id], r = RAR[t.r]; return `<button type="button" class="tp" style="--r:${r.c}" ${x}>${ic(b.id)}<b>${b.h ? 'DEV ' : ''}${t.name}</b><small>Sv ${b.lv} ${ELI[t.el]} ${'★'.repeat(b.st)}</small></button>`; };
+const kart = (b, x) => { const t = BBY[b.id], r = RAR[t.r]; return `<button type="button" class="tp${b.v ? ` v${b.v}` : ''}" style="--r:${r.c}" ${x}>${ic(b.id)}<b>${turAd(b)}${t.name}</b><small>Sv ${b.lv} ${ELI[t.el]} ${'★'.repeat(b.st)}</small></button>`; };
 const dg = (t, y, c = '', x = '') => `<button type="button" class="btn ${c}" data-t="${t}" ${x}>${y}</button>`;
 const taraf = (ad, q, ok, ben) => `<section class="${ok ? 'ok' : ''}"><h3>${ad}<span>${ok ? 'Onayladı ✓' : 'Hazır değil'}</span></h3><div class="tl">${q.p.map((b, i) => kart(b, ben ? `data-t="cikar:${i}" title="Geri al"` : 'disabled')).join('') || '<p>Henüz pet yok</p>'}</div>${ben ? `<div class="sy2"><label>${ic('ic_jelly')}Jöle<input type="number" inputmode="numeric" min="0" max="${G.save.jelly}" data-s="j" value="${q.j}"></label><label>${ic('ic_treat')}Kurabiye<input type="number" inputmode="numeric" min="0" max="${G.save.treats}" data-s="t" value="${q.t}"></label></div>` : `<div class="sy2"><span>${ic('ic_jelly')}${G.fmt(q.j)} jöle</span><span>${ic('ic_treat')}${G.fmt(q.t)} kurabiye</span></div>`}</section>`;
 function ciz() {

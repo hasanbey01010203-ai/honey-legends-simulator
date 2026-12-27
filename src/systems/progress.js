@@ -5,6 +5,7 @@ import { BEES, BBY, EGGS, RAR, COMBOS, STARM, xpNeed, MAXLV } from '../data/bees
 import { ZONES, ZBY } from '../data/zones.js';
 import { kupa } from '../data/bosses.js';
 import { QUESTS, ACHS, SKILLS, DECOS, NPCS } from '../data/content.js';
+import { turK } from '../data/mutasyon.js';
 import { REB } from '../data/rebirth.js';
 import { sfx } from '../core/audio.js';
 
@@ -15,7 +16,7 @@ export const fresh = () => ({
   v: VER, honey: 0, pollen: 0, jelly: 0, treats: 3, lvl: 1, xp: 0, sp: 0, skills: {}, eq: { tool: 0, bag: 0, mask: -1, boot: -1, wing: -1, glider: -1, armor: -1 }, own: { tool: [0], bag: [0], mask: [], boot: [], wing: [], glider: [], armor: [] },
   bees: [{ id: 'b_basic', lv: 1, xp: 0, st: 0, a: 1 }], slots: 3, eggs: EGGS.map((_, i) => (i ? 0 : 1)), bought: EGGS.map(() => 0), found: { b_basic: 1 }, visited: { vadi: 1 }, q: { act: { 0: 0 }, done: {} }, achs: {}, chests: {}, decoOwn: [], deco: {}, theme: 0, prestige: 0, races: {}, combos: {}, met: { arda: 1 }, lm: {}, lmF: {}, lc: {}, bty: { k: '', t: '', amt: 0, v: 0, n: 0 }, mg: { t: 0, n: 0 }, codes: {}, wingLv: 1, tut: 0, yk: 0, altin: 0, sr: {}, ada: {}, sis: {}, eski: {}, gal2: 0, gelir: 0,
   st: { pollen: 0, honey: 0, kills: 0, bosses: 0, hatched: 0, golds: 0, bestCombo: 0, chests: 0, races: 0, visited: 1, level: 1, quests: 0, fused: 0, prestige: 0, abilities: 0, minis: 0, dist: 0, decors: 0, time: 0, found: 1, spent: 0, surpriz: 0, bossK: {}, killK: {} },
-  acc: { id: '', name: '', t: 0 }, lastF: 'vadi', set: { agather: true, gfx: '', music: 0.6, sfx: 0.8, sens: 1, invY: false, lock: true, fps: true, shake: true }, pos: null, dayT: 0.34, last: Date.now(),
+  acc: { id: '', name: '', t: 0 }, lastF: 'vadi', set: { agather: true, gfx: '', music: 0.6, sfx: 0.8, sens: 1, invY: false, lock: true, fps: true, shake: true, uzak: 13 }, pos: null, dayT: 0.34, last: Date.now(),
 });
 const merge = (d, s) => { for (const k in d) if (s[k] === undefined || typeof s[k] !== typeof d[k] && d[k] !== null) s[k] = d[k]; else if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) merge(d[k], s[k]); return s; };
 export function sanitize(s) { if (!s || typeof s !== 'object' || !Array.isArray(s.bees)) throw new Error('Geçersiz kayıt'); const d = fresh(); d.q.act = {}; merge(d, s); s.bees = s.bees.filter(b => b && BBY[b.id]); for (const k of ['eggs', 'bought']) s[k] = EGGS.map((_, i) => Math.max(0, +s[k][i] || 0)); for (const k in EQ) { s.own[k] = (Array.isArray(s.own[k]) ? s.own[k] : []).filter(i => EQ[k][i]); if (!s.own[k].includes(s.eq[k])) s.eq[k] = s.own[k].length ? Math.max(...s.own[k]) : -1; } for (const k of ['tool', 'bag']) if (s.eq[k] < 0) { s.own[k] = [0]; s.eq[k] = 0; } for (const k of ['honey', 'pollen', 'jelly', 'treats']) if (!isFinite(s[k]) || s[k] < 0) s[k] = 0; if (Array.isArray(s.pos) && !s.pos.every(isFinite)) s.pos = null; s.acc.id = String(s.acc.id).replace(/[^\w-]/g, ''); s.acc.name = String(s.acc.name).replace(/[<>&"'`]/g, '').slice(0, 16) || 'Arıcı'; if (typeof s.lastF !== 'string') s.lastF = 'vadi'; if (!s.gal2) { for (const k of ['seker', 'gece', 'kutsal']) if (s.visited[k]) { s.eski[k] = 1; delete s.visited[k]; } s.gal2 = 1; } return s; }
@@ -81,13 +82,13 @@ export function hatch(i) {
 const countRar = () => { for (let r = 1; r < 7; r++) prog('rarity', r, G.save.bees.filter(b => BBY[b.id].r >= r).length, true); };
 export function feed(b, n = 1) { const s = G.save; n = Math.min(n, s.treats); if (n <= 0) { sfx('err'); emit('toast', 'Kurabiyen kalmadı. Düşman, sandık ve görevlerden kazan.'); return; } if (b.lv >= MAXLV) return; s.treats -= n; prog('feed', 0, n); beeXp(b, 18 * n * (1 + s.prestige * 0.3)); sfx('coin'); }
 export function beeXp(b, n) { if (b.lv >= MAXLV) return; b.xp += n * G.stats.beeXp; let up = 0; while (b.lv < MAXLV && b.xp >= xpNeed(b.lv)) { b.xp -= xpNeed(b.lv); b.lv++; up = 1; } if (up) emit('beeLevel', b); }
-export const fusable = b => b.st < 5 && BBY[b.id].tl === undefined && G.save.bees.filter(x => x.id === b.id && x.st === b.st).length >= 3;
-export function fuse(b) { const s = G.save; if (!fusable(b)) return; const o = s.bees.filter(x => x !== b && x.id === b.id && x.st === b.st).sort((x, y) => x.lv - y.lv).slice(0, 2); b.lv = Math.max(b.lv, ...o.map(x => x.lv)); s.bees = s.bees.filter(x => !o.includes(x)); b.st++; if (o.some(x => x.h)) b.h = 1; let n; while (active().length < s.slots && (n = s.bees.find(x => !x.a))) n.a = 1; s.st.fused++; prog('star', 0, 1); sfx('rare'); recalc(); emit('hive'); save(); }
+export const fusable = b => b.st < 5 && BBY[b.id].tl === undefined && G.save.bees.filter(x => x.id === b.id && x.st === b.st && (x.v || 0) === (b.v || 0)).length >= 3;
+export function fuse(b) { const s = G.save; if (!fusable(b)) return; const o = s.bees.filter(x => x !== b && x.id === b.id && x.st === b.st && (x.v || 0) === (b.v || 0)).sort((x, y) => x.lv - y.lv).slice(0, 2); b.lv = Math.max(b.lv, ...o.map(x => x.lv)); s.bees = s.bees.filter(x => !o.includes(x)); b.st++; if (o.some(x => x.h)) b.h = 1; let n; while (active().length < s.slots && (n = s.bees.find(x => !x.a))) n.a = 1; s.st.fused++; prog('star', 0, 1); sfx('rare'); recalc(); emit('hive'); save(); }
 export function release(b) { const s = G.save; if (s.bees.length <= 1 || BBY[b.id].tl !== undefined) return; s.bees = s.bees.filter(x => x !== b); s.treats += 3 + BBY[b.id].r * 6; recalc(); emit('hive'); }
 export function toggleBee(b) { if (!b.a && active().length >= G.save.slots) { sfx('err'); emit('toast', 'Pet kapasiten dolu. Kapasite al ya da bir arıyı dinlendir.'); return; } if (b.a && active().length <= 1) return; b.a = b.a ? 0 : 1; recalc(); emit('hive'); sfx('click'); }
-const hamGuc = b => RAR[BBY[b.id].r].p * (1 + (b.lv - 1) * 0.16) * STARM[b.st] * (b.h ? 3 : 1); // h: dev pet
+const hamGuc = b => RAR[BBY[b.id].r].p * (1 + (b.lv - 1) * 0.16) * STARM[b.st] * (b.h ? 3 : 1) * turK(b); // h: dev pet
 export const enGuc = () => G.save.bees.reduce((a, b) => (BBY[b.id].tl === undefined ? Math.max(a, hamGuc(b)) : a), 1);
-export const beePow = b => { const k = BBY[b.id].tl; return k ? enGuc() * k : hamGuc(b); }; // TL petleri en guclu normal ariya gore guclenir
+export const beePow = b => { const k = BBY[b.id].tl; return k ? enGuc() * k * turK(b) : hamGuc(b); }; // TL petleri en guclu normal ariya gore guclenir
 // ---- seviye
 export const xpFor = l => Math.round(50 * 1.17 ** (l - 1) + 20 * l);
 export function xp(n) { const s = G.save; s.xp += n * G.stats.xp; let u = 0; while (s.xp >= xpFor(s.lvl)) { s.xp -= xpFor(s.lvl); s.lvl++; s.sp++; u = 1; } if (u) { s.st.level = Math.max(s.st.level, s.lvl); prog('level', 0, s.lvl, true); recalc(); G.player.hp = G.stats.hp; emit('level', s.lvl); sfx('level'); } }
@@ -107,7 +108,7 @@ export function prestige() {
   for (const k of ['honey', 'pollen', 'lvl', 'xp', 'sp', 'skills', 'eq', 'own', 'bought', 'yk', 'wingLv', 'altin', 'decoOwn', 'deco', 'gelir', 'slots', 'eggs']) s[k] = f[k];
   const z = s.tlz ||= {}, jl = (z.jole = Math.min(s.jelly, z.jole || 0)), kr = (z.kur = Math.min(s.treats, z.kur || 0));
   s.jelly = jl + presJole(s.prestige); s.treats = f.treats + kr; s.eggs[q.e[0]] += q.e[1]; s.prestige++; s.st.prestige = s.prestige;
-  for (const b of s.bees) { b.lv = rebLv(b.lv); b.xp = 0; }
+  for (const b of s.bees) { b.lv = rebLv(b.lv); b.xp = 0; delete b.mu; }
   [...s.bees].sort((a, b) => beePow(b) - beePow(a)).forEach((b, i) => (b.a = i < s.slots ? 1 : 0));
   G.hiz = G.kazan = 0; G.converting = false; buffs.length = 0;
   prog('prestige', 0, 1); recalc(); if (G.player) G.player.hp = G.stats.hp; emit('dress'); emit('deco'); emit('hive'); emit('prestige', q); sfx('rare'); save(); return q;

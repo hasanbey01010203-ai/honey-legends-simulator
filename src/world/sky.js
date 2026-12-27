@@ -40,7 +40,13 @@ export function buildSky() {
 export function setShadow(size, range) { const s = G.sun.shadow; G.sun.castShadow = size > 0; if (!size) return; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); s.map = null; } Object.assign(s.camera, { left: -range, right: range, top: range, bottom: -range }); s.camera.updateProjectionMatrix(); G.shadowRange = range; }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), dir = new THREE.Vector3();
-let lampT = 0;
+let lampT = 0, yay;
+// gokkusagi havasinda ufukta yay
+function kusak(P, a) {
+  if (a < 0.01) { if (yay) yay.visible = false; return; }
+  if (!yay) { yay = new THREE.Mesh(new THREE.RingGeometry(150, 184, 96, 1, 0, Math.PI), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { a: { value: 0 } }, vertexShader: 'varying float r; void main(){ r=(length(position.xy)-150.)/34.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float r; uniform float a; void main(){ vec3 c=clamp(abs(mod(r*4.7+vec3(4.7,2.7,.7)*-1.+6.,6.)-3.)-1.,0.,1.); gl_FragColor=vec4(mix(c,vec3(1.),.25),a*.62*smoothstep(0.,.14,r)*smoothstep(1.,.86,r)); }' })); yay.frustumCulled = false; yay.visible = false; G.scene.add(yay); }
+  if (!yay.visible) yay.yon = G.player.yaw; yay.visible = true; yay.material.uniforms.a.value = a; yay.scale.setScalar(0.42); yay.position.set(P.x - Math.sin(yay.yon) * 230, -20, P.z - Math.cos(yay.yon) * 230); yay.rotation.y = yay.yon;
+}
 export function updateSky(dt) {
   G.dayT = (G.dayT + dt / DAY) % 1; const t = G.dayT, P = G.player.pos, A = G.amb;
   let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] < t) i++; const a = KEYS[i], b = KEYS[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]));
@@ -51,13 +57,15 @@ export function updateSky(dt) {
   const lum = lerp(0.25, 1, 1 - G.night);
   tmp.set(z.fog).multiplyScalar(lum); A.fog.lerp(tmp, 1 - Math.exp(-dt * 1.2)); u.hor.value.lerp(A.fog, 0.42);
   const g = 0.55 * lum; tmp2.setRGB(g * 0.75, g * 0.85, g); u.top.value.lerp(tmp2, A.storm * 0.8); u.hor.value.lerp(tmp2, A.storm * 0.7);
+  A.kan = damp(A.kan || 0, G.weather?.kan || 0, 0.9, dt); if (A.kan > 0.01) { u.top.value.lerp(tmp2.set('#3a0812'), A.kan * 0.75); u.hor.value.lerp(tmp2.set('#a3202c'), A.kan * 0.6); }
+  A.gok = damp(A.gok || 0, G.weather?.gok && !gal && !cave ? 1 : 0, 0.9, dt); kusak(P, A.gok);
   u.star.value = G.night * (1 - A.storm); u.gal.value = gal;
   const ang = t < 0.25 ? -((0.25 - t) / 0.5) * Math.PI : t > 0.8 ? Math.PI + ((t - 0.8) / 0.5) * Math.PI : ((t - 0.25) / 0.55) * Math.PI;
   dir.set(Math.cos(ang) * 0.8, Math.sin(ang), 0.42).normalize(); u.sun.value.copy(dir); u.sunC.value.copy(a[3]).lerp(b[3], k);
   const L = dir.y > 0.04 ? dir : dir.clone().multiplyScalar(-1); if (L.y < 0.25) { L.y = 0.25; L.normalize(); } if (gal) L.set(0.4, 0.8, 0.35).normalize();
   let I = lerp(a[4], b[4], k) * smooth(0, 0.16, Math.abs(dir.y) + 0.06) * (1 - A.storm * 0.6);
   G.sun.color.copy(u.sunC.value); let H = lerp(a[5], b[5], k) * (1 - A.storm * 0.2);
-  if (gal) { G.sun.color.set('#d8c0ff'); I = 2.1; H = 1.5; }
+  G.sun.color.lerp(tmp2.set('#ff6a5a'), A.kan * 0.6); if (gal) { G.sun.color.set('#d8c0ff'); I = 2.1; H = 1.5; }
   I *= 1 - A.cave * 0.92; H = lerp(H, 1.25, A.cave);
   G.sun.intensity = I + (G.flash || 0) * 5; G.hemi.intensity = H + (G.flash || 0) * 2; G.flash = Math.max(0, (G.flash || 0) - dt * 4);
   G.hemi.color.set('#d4e8ff').lerp(u.top.value, 0.35).lerp(tmp.set('#9a7aff'), Math.max(A.cave, gal * 0.7)); G.hemi.groundColor.set('#a89a68').multiplyScalar(lerp(0.45, 1, lum)).lerp(tmp.set('#4a3a9a'), Math.max(A.cave, gal));
