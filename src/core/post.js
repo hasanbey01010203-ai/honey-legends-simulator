@@ -50,8 +50,8 @@ export class Post {
   }
 }
 export const GFX = {
-  low: { label: 'Düşük', pr: 0.9, shadow: 1024, range: 26, grass: 5000, gr: 20, refl: 0, post: 0, view: 230, lod: 0.45, parts: 0.35 },
-  med: { env: 1, label: 'Orta', pr: 1.25, shadow: 2048, range: 46, grass: 26000, gr: 36, refl: 0, post: 1, msaa: 4, ao: 1, bloom: 1, view: 320, lod: 0.75, parts: 0.7 },
-  high: { env: 1, rays: 1, label: 'Yüksek', pr: 1.75, shadow: 4096, range: 70, grass: 95000, gr: 56, refl: 1, post: 1, msaa: 4, ao: 1, bloom: 1, view: 430, lod: 1, parts: 1 },
-  ultra: { env: 1, rays: 1, label: 'Ultra', pr: 2, shadow: 4096, range: 85, grass: 170000, gr: 70, refl: 1, post: 1, msaa: 4, ao: 1, aoFull: 1, bloom: 1, view: 560, lod: 1.5, parts: 1.3 },
+  low: { ari: 24, label: 'Düşük', pr: 0.9, shadow: 1024, range: 26, grass: 5000, gr: 20, refl: 0, post: 0, view: 230, lod: 0.45, parts: 0.35 },
+  med: { ari: 40, env: 1, label: 'Orta', pr: 1.25, shadow: 2048, range: 46, grass: 26000, gr: 36, refl: 0, post: 1, msaa: 4, ao: 1, bloom: 1, view: 320, lod: 0.75, parts: 0.7 },
+  high: { ari: 80, env: 1, rays: 1, label: 'Yüksek', pr: 1.75, shadow: 4096, range: 70, grass: 95000, gr: 56, refl: 1, post: 1, msaa: 4, ao: 1, bloom: 1, view: 430, lod: 1, parts: 1 },
+  ultra: { ari: 80, env: 1, rays: 1, label: 'Ultra', pr: 2, shadow: 4096, range: 85, grass: 170000, gr: 70, refl: 1, post: 1, msaa: 4, ao: 1, aoFull: 1, bloom: 1, view: 560, lod: 1.5, parts: 1.3 },
 };

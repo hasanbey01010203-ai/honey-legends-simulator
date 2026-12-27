@@ -141,3 +141,4 @@ body:not(.playing) #modal{z-index:40}#logo{text-align:center;animation:flo 2.2s 
 @media(max-height:620px) and (min-height:561px){#side{gap:4px}#side button{height:47px}#side img{width:32px;height:32px}}
 @media(max-height:560px){#side{grid-template-columns:repeat(6,44px);gap:4px}#side button{width:44px}}
 @media(max-height:560px) and (max-width:740px){#side{grid-template-columns:repeat(6,35px);gap:3px}#side button{width:35px}#side img{width:23px;height:23px}#side span{font-size:8.5px;-webkit-text-stroke-width:2.5px}}
+@media(min-width:761px){.row.sp+.two{height:calc(100% - 46px)}}

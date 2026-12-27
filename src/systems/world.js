@@ -13,7 +13,7 @@ import { part, burst, ring, bolt } from '../world/fx.js';
 import { Rig, teleport, toZone, damage } from '../entities/player.js';
 import { muhur, gununki, gunNo } from '../data/bosses.js';
 import { nearestEnemies, hurtEnemy, startArena, summon, BOSS } from '../entities/enemies.js';
-import { active, addPollen, addHoney, addBuff, prog, xp, income, recalc, save, MAXSLOT } from './progress.js';
+import { active, addPollen, addHoney, addBuff, prog, xp, income, recalc, save, beePow } from './progress.js';
 import { sfx } from '../core/audio.js';
 
 // ---- Kureler (havuzlu, ornekli)
@@ -25,10 +25,11 @@ function updOrbs(dt) {
     const b = o.t > 21 ? Math.abs(Math.sin(o.t * 9)) : 1; _m.compose(_p.set(o.x, o.y + Math.sin(G.time * 3 + i) * 0.12, o.z), _q.setFromEuler(_e.set(0, G.time * 3 + i, 0)), _s.setScalar(0.85 * b + 0.01)); om.setMatrixAt(i, _m); }); if (any) om.instanceMatrix.needsUpdate = true;
 }
 // ---- Kovan
+const HUCRE = 30; // kovan modelinde 30 petek hucresi var; fazlasinda en gucluler gorunur
 let cells, hiveB = [], decoG, hiveMat;
 const cellPos = i => { const r = Math.floor(i / 6), c = i % 6; return [-3.95 + c * 1.5 + (r % 2 ? 0.4 : 0), 2.0 + r * 1.42, -1.95]; };
-function buildHive() { const h = G.hivePos; hiveMat = makeMat(); const o = clone('hive_base', hiveMat); o.position.set(h.x, h.y, h.z); o.rotation.y = h.ry; G.scene.add(o); G.hiveG = new THREE.Group(); G.hiveG.position.copy(o.position); G.hiveG.rotation.y = h.ry; G.scene.add(G.hiveG); cells = new THREE.InstancedMesh(geo('hive_cell'), MAT_TINT, MAXSLOT); cells.receiveShadow = true; G.hiveG.add(cells); decoG = new THREE.Group(); G.scene.add(decoG); refreshHive(); refreshDeco(); }
-export function refreshHive() { if (!cells) return; const s = G.save, L = active(); hiveB.forEach(b => b.removeFromParent()); hiveB = []; for (let i = 0; i < MAXSLOT; i++) { const [x, y, z] = cellPos(i), b = L[i]; _m.compose(_p.set(x, y, z), _q.identity(), _s.setScalar(0.86)); cells.setMatrixAt(i, _m); cells.setColorAt(i, _c.set(i >= s.slots ? '#6a5a4a' : b ? RAR[BBY[b.id].r].c : '#ffe0a0')); if (b) { const o = clone(b.id); o.scale.setScalar(0.62); o.position.set(x, y, z + 0.25); o.castShadow = false; G.hiveG.add(o); hiveB.push(o); } } cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true; cells.computeBoundingSphere(); }
+function buildHive() { const h = G.hivePos; hiveMat = makeMat(); const o = clone('hive_base', hiveMat); o.position.set(h.x, h.y, h.z); o.rotation.y = h.ry; G.scene.add(o); G.hiveG = new THREE.Group(); G.hiveG.position.copy(o.position); G.hiveG.rotation.y = h.ry; G.scene.add(G.hiveG); cells = new THREE.InstancedMesh(geo('hive_cell'), MAT_TINT, HUCRE); cells.receiveShadow = true; G.hiveG.add(cells); decoG = new THREE.Group(); G.scene.add(decoG); refreshHive(); refreshDeco(); }
+export function refreshHive() { if (!cells) return; const s = G.save, L = active(); if (L.length > HUCRE) L.sort((a, b) => beePow(b) - beePow(a)); hiveB.forEach(b => b.removeFromParent()); hiveB = []; for (let i = 0; i < HUCRE; i++) { const [x, y, z] = cellPos(i), b = L[i]; _m.compose(_p.set(x, y, z), _q.identity(), _s.setScalar(0.86)); cells.setMatrixAt(i, _m); cells.setColorAt(i, _c.set(i >= s.slots ? '#6a5a4a' : b ? RAR[BBY[b.id].r].c : '#ffe0a0')); if (b) { const o = clone(b.id); o.scale.setScalar(0.62); o.position.set(x, y, z + 0.25); o.castShadow = false; G.hiveG.add(o); hiveB.push(o); } } cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true; cells.computeBoundingSphere(); }
 export function refreshDeco() { if (!decoG) return; decoG.clear(); const s = G.save; hiveMat.color.set(HIVETHEMES[s.theme]?.[1] || '#fff'); for (const k in s.deco) { const d = DECOS[s.deco[k]], q = DSLOTS[k]; if (!d || !q) continue; const o = clone(d.m); o.position.set(q[0], groundAt(q[0], q[1], 20, 9), q[1]); o.rotation.y = Math.PI / 2; decoG.add(o); } prog('decor', 0, Object.keys(s.deco).length, true); }
 on('hive', refreshHive); on('deco', refreshDeco);
 

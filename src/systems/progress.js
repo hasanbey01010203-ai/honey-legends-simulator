@@ -8,6 +8,8 @@ import { QUESTS, ACHS, SKILLS, DECOS, NPCS } from '../data/content.js';
 import { REB } from '../data/rebirth.js';
 import { sfx } from '../core/audio.js';
 
+// oyunun genel zorlugu: butun bal kazanci bununla carpilir
+export const ZOR = 0.75;
 const KEY = 'honey-legends-save', VER = 1;
 export const fresh = () => ({
   v: VER, honey: 0, pollen: 0, jelly: 0, treats: 3, lvl: 1, xp: 0, sp: 0, skills: {}, eq: { tool: 0, bag: 0, mask: -1, boot: -1, wing: -1, glider: -1, armor: -1 }, own: { tool: [0], bag: [0], mask: [], boot: [], wing: [], glider: [], armor: [] },
@@ -41,7 +43,7 @@ export function recalc() {
   for (const k of SKILLS) { const l = s.skills[k.id] || 0; if (l) ADD.has(k.k) ? (a[k.k] += k.v * l) : k.k === 'dashCd' ? (a.dashCd *= 1 - k.v * l) : (a[k.k] *= 1 + k.v * l); }
   for (const i of Object.values(s.deco)) if (DECOS[i]) ap(DECOS[i].b);
   const L = active(), t = { set: new Set(), el: [0, 0, 0], rar: [0, 0, 0, 0, 0, 0, 0] }; for (const b of L) { const d = BBY[b.id]; t.set.add(b.id); t.el[d.el]++; t.rar[d.r]++; } G.combosOn = COMBOS.filter(c => c.t(t)); for (const c of G.combosOn) { ap(c.b); if (!s.combos[c.n]) { s.combos[c.n] = 1; if (G.started) emit('combo', c); } } prog('synergy', 0, Object.keys(s.combos).length, true);
-  for (const b of buffs) ap({ [b.k]: b.m }); const pr = 1 + s.prestige * 0.6; a.pollen *= pr; { const n = kupa(s) * 0.03; a.atk *= 1 + n; a.pollen *= 1 + n; } a.atk *= 1 + s.prestige * 0.5; a.honey *= (1 + s.prestige * 0.25) * altinB(); for (let i = Math.min(s.prestige, REB.length); i--;) ap(REB[i].b); if (G.weather) ap(G.weather.b || {}); a.airJ += s.eq.wing >= 0 ? Math.floor((s.wingLv - 1) / 3) : 0;
+  for (const b of buffs) ap({ [b.k]: b.m }); const pr = 1 + s.prestige * 0.6; a.pollen *= pr; { const n = kupa(s) * 0.03; a.atk *= 1 + n; a.pollen *= 1 + n; } a.atk *= 1 + s.prestige * 0.5; a.honey *= (1 + s.prestige * 0.25) * altinB() * ZOR; for (let i = Math.min(s.prestige, REB.length); i--;) ap(REB[i].b); if (G.weather) ap(G.weather.b || {}); a.airJ += s.eq.wing >= 0 ? Math.floor((s.wingLv - 1) / 3) : 0;
   Object.assign(G.stats, a, { sinirsiz: !!s.tlz?.canta, tool: TOOLS[s.eq.tool], capacity: Math.round(BAGS[s.eq.bag].cap * a.cap * pr), speed: 9.2 * a.speed * (s.eq.wing >= 0 ? 1 + (s.wingLv - 1) * 0.012 : 1), jump: 12.6 * Math.sqrt(a.jump), airJumps: a.airJ, dash: 30 + a.speed * 6, hp: Math.round((100 + s.lvl * 8) * a.hp), hpRegen: 0.02, armor: Math.min(0.75, a.armor) });
   G.beeCount = s.bees.length; G.maxed = L.length;
 }
@@ -61,8 +63,13 @@ export function buy(kind, i) { const s = G.save, e = EQ[kind][i]; if (!e) return
 export function equip(kind, i, q) { G.save.eq[kind] = i; recalc(); emit('dress'); if (!q) sfx('click'); }
 export const wingCost = () => Math.round(20000 * 5.5 ** (G.save.wingLv - 1)), WINGMAX = 10;
 export function upWing() { if (G.save.wingLv >= WINGMAX || !spend(wingCost())) return; G.save.wingLv++; sfx('level'); recalc(); }
-export const slotCost = () => Math.round(150 * 2.18 ** (G.save.slots - 3) * 1.007 ** ((G.save.slots - 3) ** 2)), MAXSLOT = 30;
-export function buySlot() { const s = G.save; if (s.slots >= MAXSLOT || !spend(slotCost())) return false; s.slots++; const n = s.bees.find(b => !b.a); if (n) n.a = 1; recalc(); prog('slots', 0, s.slots, true); sfx('buy'); emit('hive'); return true; }
+// pet yeri: 30'a kadar dik, sonra 80'e kadar her yer %25 pahalanir
+const YER = n => (n < 30 ? 150 * 2.18 ** (n - 3) * 1.007 ** ((n - 3) ** 2) : YER(29) * 1.25 ** (n - 29));
+export const slotCost = (n = G.save.slots) => Math.round(YER(n)), MAXSLOT = 80;
+// balinin yettigi kadar yer: [adet, toplam bal]
+export const slotHepsi = () => { let n = G.save.slots, t = 0; while (n < MAXSLOT && t + slotCost(n) <= G.save.honey) t += slotCost(n++); return [n - G.save.slots, t]; };
+export function buySlots() { let k = slotHepsi()[0], n = 0; while (k-- > 0 && buySlot(1)) n++; if (n) { recalc(); prog('slots', 0, G.save.slots, true); sfx('buy'); emit('hive'); save(); } return n; }
+export function buySlot(toplu) { const s = G.save; if (s.slots >= MAXSLOT || !spend(slotCost())) return false; s.slots++; const n = s.bees.find(b => !b.a); if (n) n.a = 1; if (toplu) return true; recalc(); prog('slots', 0, s.slots, true); sfx('buy'); emit('hive'); return true; }
 // ucuz yumurtalar her alimda birlikte pahalanir: dunyalar tek tek gezilsin diye (yk: bu dogusta alinan ucuz yumurta)
 const UCUZY = [0, 1, 2, 3, 7, 8, 9];
 export const eggPrice = i => EGGS[i].price(G.save.bought[i]) * (UCUZY.includes(i) ? 1.7 ** Math.min(30, G.save.yk) : 1);
@@ -77,7 +84,7 @@ export function beeXp(b, n) { if (b.lv >= MAXLV) return; b.xp += n * G.stats.bee
 export const fusable = b => b.st < 5 && BBY[b.id].tl === undefined && G.save.bees.filter(x => x.id === b.id && x.st === b.st).length >= 3;
 export function fuse(b) { const s = G.save; if (!fusable(b)) return; const o = s.bees.filter(x => x !== b && x.id === b.id && x.st === b.st).sort((x, y) => x.lv - y.lv).slice(0, 2); b.lv = Math.max(b.lv, ...o.map(x => x.lv)); s.bees = s.bees.filter(x => !o.includes(x)); b.st++; if (o.some(x => x.h)) b.h = 1; let n; while (active().length < s.slots && (n = s.bees.find(x => !x.a))) n.a = 1; s.st.fused++; prog('star', 0, 1); sfx('rare'); recalc(); emit('hive'); save(); }
 export function release(b) { const s = G.save; if (s.bees.length <= 1 || BBY[b.id].tl !== undefined) return; s.bees = s.bees.filter(x => x !== b); s.treats += 3 + BBY[b.id].r * 6; recalc(); emit('hive'); }
-export function toggleBee(b) { if (!b.a && active().length >= G.save.slots) { sfx('err'); emit('toast', 'Kovan gözleri dolu. Yeni göz aç ya da bir arıyı dinlendir.'); return; } if (b.a && active().length <= 1) return; b.a = b.a ? 0 : 1; recalc(); emit('hive'); sfx('click'); }
+export function toggleBee(b) { if (!b.a && active().length >= G.save.slots) { sfx('err'); emit('toast', 'Pet kapasiten dolu. Kapasite al ya da bir arıyı dinlendir.'); return; } if (b.a && active().length <= 1) return; b.a = b.a ? 0 : 1; recalc(); emit('hive'); sfx('click'); }
 const hamGuc = b => RAR[BBY[b.id].r].p * (1 + (b.lv - 1) * 0.16) * STARM[b.st] * (b.h ? 3 : 1); // h: dev pet
 export const enGuc = () => G.save.bees.reduce((a, b) => (BBY[b.id].tl === undefined ? Math.max(a, hamGuc(b)) : a), 1);
 export const beePow = b => { const k = BBY[b.id].tl; return k ? enGuc() * k : hamGuc(b); }; // TL petleri en guclu normal ariya gore guclenir
@@ -90,13 +97,18 @@ export function resetSkills() { const s = G.save; if (s.jelly < 1) { sfx('err');
 // Altin Kovan: sonu olmayan yukseltme, rebirth atinca sifirlanir
 export const altinB = () => 1.15 ** G.save.altin, altinCost = () => 1e18 * 1.2 ** G.save.altin;
 export function buyAltin() { const s = G.save; if (!spend(altinCost())) return false; s.altin++; if (s.altin % 10 === 0) s.jelly += 10; recalc(); sfx('rare'); save(); return true; }
-// Rebirth: petler, pet yerleri (kovan gozu), yumurta, jole, kurabiye ve TL ile alinanlar kalir; bal, seviye, beceri, esya, sus ve Altin Kovan sifirlanir
+// Rebirth'te petlerin seviyesi yariya iner (yildizlari durur)
+export const rebLv = lv => Math.max(1, Math.floor(lv / 2));
+// Rebirth: yalniz petler ve TL puanla alinanlar kalir (tlz: canta, jole ve kur adetleri; harcanan once oyunda kazanilandan duser). Gorev, basarim, kesif kayitlari durur
 export const REBMAX = REB.length, presBitti = () => G.save.prestige >= REBMAX, presCost = () => REB[Math.min(G.save.prestige, REBMAX - 1)].bal, presOk = () => !presBitti() && G.save.honey >= presCost();
 export const presJole = n => 3 + 2 * n;
 export function prestige() {
   const s = G.save; if (!presOk() || G.race || G.boss) return false; const q = REB[s.prestige], f = fresh();
-  s.jelly += presJole(s.prestige); s.eggs[q.e[0]] += q.e[1]; s.prestige++; s.st.prestige = s.prestige;
-  for (const k of ['honey', 'pollen', 'lvl', 'xp', 'sp', 'skills', 'eq', 'own', 'bought', 'yk', 'wingLv', 'altin', 'decoOwn', 'deco', 'gelir']) s[k] = f[k];
+  for (const k of ['honey', 'pollen', 'lvl', 'xp', 'sp', 'skills', 'eq', 'own', 'bought', 'yk', 'wingLv', 'altin', 'decoOwn', 'deco', 'gelir', 'slots', 'eggs']) s[k] = f[k];
+  const z = s.tlz ||= {}, jl = (z.jole = Math.min(s.jelly, z.jole || 0)), kr = (z.kur = Math.min(s.treats, z.kur || 0));
+  s.jelly = jl + presJole(s.prestige); s.treats = f.treats + kr; s.eggs[q.e[0]] += q.e[1]; s.prestige++; s.st.prestige = s.prestige;
+  for (const b of s.bees) { b.lv = rebLv(b.lv); b.xp = 0; }
+  [...s.bees].sort((a, b) => beePow(b) - beePow(a)).forEach((b, i) => (b.a = i < s.slots ? 1 : 0));
   G.hiz = G.kazan = 0; G.converting = false; buffs.length = 0;
   prog('prestige', 0, 1); recalc(); if (G.player) G.player.hp = G.stats.hp; emit('dress'); emit('deco'); emit('hive'); emit('prestige', q); sfx('rare'); save(); return q;
 }

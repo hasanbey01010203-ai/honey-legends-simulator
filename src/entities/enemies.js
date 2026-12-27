@@ -15,7 +15,7 @@ import { sfx } from '../core/audio.js';
 export const EN = { ladybug: 'Uğur Böceği', worm: 'Tırtıl', hopper: 'Çekirge', shroom: 'Mantar Canavarı', crab: 'Sakura Yengeci', bat: 'Kristal Yarasa', snow: 'Kar Ruhu', slime: 'Lav Balçığı', cloud: 'Fırtına Bulutu', guard: 'Taş Muhafız', alien: 'Uzaylı Göz' };
 export { BOSS };
 const boya = (m, c) => (Array.isArray(c) ? m.color.setRGB(...c) : m.color.set(c));
-const list = [], shots = [], shocks = []; const gi = z => z.gi ?? z.i, hpOf = z => 14 * 2.55 ** gi(z); const dmgOf = z => (z.i ? 5 : 2) * 1.24 ** gi(z);
+const list = [], shots = [], shocks = []; const gi = z => z.gi ?? z.i, hpOf = z => 17 * 2.55 ** gi(z); const dmgOf = z => (z.i ? 5 : 2) * 1.24 ** gi(z);
 // Patronlar sert vurur ama tek vurusta bitirmez: en cok canin %55'i
 const bdmg = (e, k) => Math.min(Math.max(dmgOf(e.B) * k, G.stats.hp * 0.042 * k), G.stats.hp * 0.55 / (1 - (G.stats.armor || 0)));
 let barG;
