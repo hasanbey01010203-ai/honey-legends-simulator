@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { G, rand, pick, clamp, damp, emit, on, fmt } from '../core/state.js';
 import { clone, geo, makeMat, MAT_TINT } from '../core/assets.js';
 import { inp } from '../core/input.js';
-import { ZONES, ZBY } from '../data/zones.js';
+import { SIRALI, ZONES, ZBY } from '../data/zones.js';
 import { EGGS } from '../data/bees.js';
 import { PLACES, PDESC, NCOMB } from '../data/places.js';
 import { groundAt } from '../world/physics.js';
@@ -16,7 +16,7 @@ import { addHoney, addPollen, addBuff, income, prog, xp, save, spend } from './p
 import { dropOrbs } from './world.js';
 import { sfx } from '../core/audio.js';
 
-const now = () => G.save.st.time, best = () => ZONES.reduce((m, z) => (G.save.visited[z.id] ? z : m), ZONES[0]);
+const now = () => G.save.st.time, best = () => SIRALI.reduce((m, z) => (G.save.visited[z.id] ? z : m), ZONES[0]);
 const bal = (k, min = 120) => { const h = Math.max(min, income() * k); addHoney(h, true); return `${fmt(h)} bal`; };
 const treat = n => { G.save.treats += n; return `${n} kurabiye`; };
 const egg = (extra = 0) => { const i = clamp(Math.floor((best().i + extra) / 3), 0, 4); G.save.eggs[i]++; return EGGS[i].name; };
@@ -104,7 +104,7 @@ function events(dt) {
 // ---- Bitmeyen gorevler: her zaman 1-3 dakikalik bir sonraki hedef
 export const btyText = b => ({ pollen: `${ZBY[b.t]?.name}: ${fmt(b.amt)} polen topla`, kill: `${b.amt} düşman yen`, combo: `${b.amt} komboya ulaş`, gold: `${b.amt} Altın Çiçek topla`, event: `${b.amt} sürpriz olay kazan`, comb: `${b.amt} Kayıp Petek bul`, place: 'Yeni bir keşif yeri bul', race: '1 yarış bitir', boss: '1 boss yen', mini: '1 mini oyun oyna' }[b.k]);
 function newBounty() {
-  const s = G.save, z = ZONES.filter(z => s.visited[z.id] && G.beeCount >= z.need).pop() || ZONES[0], n = s.bty.n, L = [['pollen', z.id, G.stats.capacity * 3], ['kill', 'any', 5 + Math.min(7, z.i)], ['combo', 0, pick([50, 75, 100])], ['gold', 0, 1], ['event', 0, 2], ['pollen', z.id, G.stats.capacity * 4]]; if (Object.keys(s.lc).length < NCOMB - 2) L.push(['comb', 0, 1]); if (Object.keys(s.lmF).length < PL.length) L.push(['place', 0, 1]); if (z.i > 1) L.push(['race', 'any', 1], ['boss', 'any', 1]); if (n > 3) L.push(['mini', 0, 1]);
+  const s = G.save, z = SIRALI.filter(z => s.visited[z.id] && G.beeCount >= z.need).pop() || ZONES[0], n = s.bty.n, L = [['pollen', z.id, G.stats.capacity * 3], ['kill', 'any', 5 + Math.min(7, z.i)], ['combo', 0, pick([50, 75, 100])], ['gold', 0, 1], ['event', 0, 2], ['pollen', z.id, G.stats.capacity * 4]]; if (Object.keys(s.lc).length < NCOMB - 2) L.push(['comb', 0, 1]); if (Object.keys(s.lmF).length < PL.length) L.push(['place', 0, 1]); if (z.i > 1) L.push(['race', 'any', 1], ['boss', 'any', 1]); if (n > 3) L.push(['mini', 0, 1]);
   const [k, t, amt] = pick(L.filter(q => q[0] !== s.bty.k)); G.player.combo = Math.min(G.player.combo || 0, 20); s.bty = { k, t, amt: Math.round(amt), v: 0, n };
 }
 let btyR = 0, btyV = -1, btyT = 0; // 2,5 dk ilerleme yoksa gorev degisir, zincir bozulmaz

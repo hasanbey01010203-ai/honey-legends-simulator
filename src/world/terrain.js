@@ -3,7 +3,7 @@ import { DUZ, TARLA, ZONES, PATHS, RIVER, HEYKEL, GALM } from '../data/zones.js'
 import { fbm, noise, smooth, lerp, clamp, G } from '../core/state.js';
 import { tex, U } from '../core/assets.js';
 
-export const SIZE = 760, N = 512, CELL = SIZE / N, HALF = SIZE / 2, OZ = -50; // OZ: dunya merkezinin z kaymasi
+export const SIZE = 1045, N = 704, CELL = SIZE / N, HALF = SIZE / 2, OZ = 92.5; // N, 64 un kati olmali; hucre boyu ve kose eski dunyayla ayni kalir. OZ: dunya merkezinin z kaymasi
 export const H = new Float32Array((N + 1) * (N + 1));
 const COL = new Uint8Array((N + 1) * (N + 1) * 4); // rgb zemin, a cim yogunlugu
 const MAT = new Uint8Array((N + 1) * (N + 1) * 4); // r kaya, g kum/toprak, b kar
@@ -22,11 +22,12 @@ export const LAVA = [[150, -222, 7], [104, -232, 6], [146, -170, 5], [VOLC.x, VO
 function height(x, z) {
   const nx = x + fbm(x * 0.012, z * 0.012) * 40, nz = z + fbm(x * 0.012 + 40, z * 0.012 + 9) * 40;
   const e = Math.hypot((nx - 5) / 305, (nz + 75) / 262);
-  const coast = 1 - smooth(0.86, 1.02, e);
+  const e2 = Math.hypot((nx - 6) / 335, (nz - 350) / 150); // guney kitasi
+  const coast = Math.max(1 - smooth(0.86, 1.02, e), 1 - smooth(0.84, 1.03, e2));
   let h = lerp(-9, 5 + fbm(x * 0.018, z * 0.018) * 7, coast);
   const hill = smooth(0.0, 0.5, fbm(x * 0.013 + 70, z * 0.013 + 31)) * 22; h += hill * coast;
   const north = smooth(-150, -290, z) * coast; h += north * (46 + 46 * Math.abs(fbm(x * 0.02, z * 0.02 + 5)) + 10 * noise(x * 0.05, z * 0.05));
-  h += smooth(-190, -290, x) * coast * (26 + 26 * Math.abs(fbm(x * 0.022, z * 0.022)));
+  h += smooth(-190, -290, x) * smooth(225, 188, z) * coast * (26 + 26 * Math.abs(fbm(x * 0.022, z * 0.022)));
   // volkan konisi
   const vd = Math.hypot(x - VOLC.x, z - VOLC.z), vr = VOLC.r * (1 + 0.12 * noise(Math.atan2(z - VOLC.z, x - VOLC.x) * 2.5 + 9, 3));
   if (vd < vr * 1.15) { let c = VOLC.h * Math.pow(clamp(1 - vd / (vr * 1.15)), 1.15) * 1.25 + 10; if (vd < VOLC.cr + 6) c = Math.min(c, lerp(68, 84, smooth(VOLC.cr - 4, VOLC.cr + 6, vd))); h = Math.max(h, c); }
@@ -53,8 +54,8 @@ export function buildTerrain() {
     const x = i * CELL - HALF, z = j * CELL - HALF + OZ, h = H[k], i0 = Math.max(0, i - 1), i1 = Math.min(N, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(N, j + 1), W = N + 1;
     const sl = Math.hypot(H[j * W + i1] - H[j * W + i0], H[j1 * W + i] - H[j0 * W + i]) / (2 * CELL);
     const v = clamp(0.5 + fbm(x * 0.035, z * 0.035) * 1.1 + noise(x * 0.3, z * 0.3) * 0.12);
-    c.copy(G1).lerp(G2, v); let grass = 1, kaya = 0, kar = 0, volcanic = 0;
-    LAND.forEach((q, n) => { const w = 1 - smooth(q.r - 4, q.r + 24, Math.hypot(x - q.x, z - q.z) + noise(x * 0.06, z * 0.06) * 7); if (w > 0) { t.copy(zc[n][0]).lerp(zc[n][1], v); c.lerp(t, w); if (q.id === 'buz') { grass -= w; kar = Math.max(kar, w); } if (q.id === 'volkan') { grass -= w; volcanic = Math.max(volcanic, w); } if (q.cave) grass -= w * 1.2; } });
+    c.copy(G1).lerp(G2, v); let grass = 1, kum = 0, kaya = 0, kar = 0, volcanic = 0;
+    LAND.forEach((q, n) => { const w = 1 - smooth(q.r - 4, q.r + 24, Math.hypot(x - q.x, z - q.z) + noise(x * 0.06, z * 0.06) * 7); if (w > 0) { t.copy(zc[n][0]).lerp(zc[n][1], v); c.lerp(t, w); if (q.id === 'buz') { grass -= w; kar = Math.max(kar, w); } if (q.id === 'volkan') { grass -= w; volcanic = Math.max(volcanic, w); } if (q.cave) grass -= w * 1.2; if (q.kum) { grass -= w * 1.3; kum = Math.max(kum, w); } } });
     const vd = Math.hypot(x - VOLC.x, z - VOLC.z); if (vd < 100) { const w = 1 - smooth(70, 100, vd); volcanic = Math.max(volcanic, w); c.lerp(LAVAR, w); grass -= w; }
     const high = smooth(34, 52, h + noise(x * 0.05, z * 0.05) * 8) * (1 - volcanic); c.lerp(SNOW, high); kar = Math.max(kar, high); grass -= high;
     const rk = smooth(0.75, 1.25, sl + noise(x * 0.2, z * 0.2) * 0.15); t.copy(ROCK).lerp(ROCK2, v); if (volcanic > 0) t.lerp(hex('#3a2c30'), volcanic); if (x < -165 && z < -40 && z > -150 && Math.hypot(x + 215, z + 95) < 42) t.copy(CAVER); c.lerp(t, rk); grass -= rk * 1.4; kaya = rk; kar *= 1 - rk * 0.8;
@@ -62,7 +63,7 @@ export function buildTerrain() {
     const p = paths[k]; if (p > 0) { t.copy(DIRT); if (kar > 0.5) t.set('#c4d4e4'); if (volcanic > 0.5) t.set('#6a5048'); c.lerp(t, p * 0.92 * (1 - beach * 0.5)); grass -= p * 1.6; }
     for (const q of [...LAND, ...TARLALAR]) if (Math.hypot(x - q.field.x, z - q.field.z) < q.field.r + 1.2) grass *= 0.28;
     const o = k * 4; t.copy(c).convertLinearToSRGB(); COL[o] = t.r * 255; COL[o + 1] = t.g * 255; COL[o + 2] = t.b * 255; COL[o + 3] = clamp(grass) * 255;
-    MAT[o] = kaya * 255; MAT[o + 1] = Math.max(p, beach) * 255; MAT[o + 2] = kar * 255; MAT[o + 3] = volcanic * 255;
+    MAT[o] = kaya * 255; MAT[o + 1] = Math.max(p, beach, kum * 0.9) * 255; MAT[o + 2] = kar * 255; MAT[o + 3] = volcanic * 255;
   }
   kitaKur(DUNYA); G.hTex = DUNYA.hT; G.cTex = DUNYA.cT; G.mTex = DUNYA.mT; G.colData = COL; G.terrain = DUNYA.g; galaksiKur();
 }

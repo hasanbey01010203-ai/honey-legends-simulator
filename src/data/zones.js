@@ -14,6 +14,10 @@ export const ZONES = [
   { id: 'seker', name: 'Şeker Diyarı', x: 1335, z: 835, r: 34, y: 170, need: 31, val: 1700, gi: 10.5, icon: '🍭', field: { x: 1337, z: 835, r: 18 }, fl: ['#ff9ad8', '#8affd8', '#ffe07a'], flm: 'sakura', enemy: 'slime', ren: [1, 0.5, 26], g1: '#e88ac0', g2: '#ffc0e0', fog: '#5a2a6a', amb: 'petal', sky: true, gizli: 1, spawn: [1315, 843, 170] },
   { id: 'gece', name: 'Ay Bahçesi', x: 1445, z: 1238, r: 34, y: 150, need: 34, val: 3400, gi: 11, icon: '🌙', field: { x: 1447, z: 1240, r: 18 }, fl: ['#c8d8ff', '#8a9aff', '#f0f4ff'], flm: 'buz', enemy: 'bat', ren: '#8ab0ff', g1: '#3a4a9a', g2: '#7a8ae0', fog: '#1a2050', amb: 'star', sky: true, gizli: 1, spawn: [1438, 1218, 150] },
   { id: 'kutsal', name: 'Kutsal Bahçe', x: 962, z: 1222, r: 34, y: 232, need: 38, val: 7000, gi: 11.5, icon: '✨', field: { x: 960, z: 1224, r: 18 }, fl: ['#ffe88a', '#ffffff', '#ffb0e0'], flm: 'tapinak', enemy: 'guard', ren: '#ffe08a', g1: '#8ab84a', g2: '#e8e08a', fog: '#5a4a6a', amb: 'spark', sky: true, gizli: 1, spawn: [982, 1214, 232] },
+  // Guney kitasi: i elle verilir ki oteki bolgelerin sirasi (dusman ve boss gucu) degismesin
+  { id: 'col', name: 'Altın Çöl', x: 122, z: 322, r: 48, y: 7, need: 6, val: 4.6, i: 2.5, icon: '🏜️', field: { x: 112, z: 310, r: 20 }, fl: ['#ffe07a', '#ff9a4a', '#ff6a8a'], flm: 'aycicek', enemy: 'hopper', ren: '#ffcf70', g1: '#cfa050', g2: '#efd090', fog: '#f8e4b8', amb: 'pollen', kum: 1, spawn: [80, 304] },
+  { id: 'mercan', name: 'Mercan Sahili', x: -196, z: 328, r: 44, y: 4, need: 12, val: 18, i: 4.5, icon: '🏖️', field: { x: -194, z: 326, r: 21 }, fl: ['#ff8a9a', '#7affea', '#ffd07a'], flm: 'gok', enemy: 'crab', ren: '#ff9a7a', g1: '#e0c080', g2: '#f8e8b8', fog: '#c8f0f8', amb: 'pollen', kum: 1, spawn: [-158, 318] },
+  { id: 'guz', name: 'Sonbahar Ormanı', x: -30, z: 398, r: 46, y: 9, need: 18, val: 74, i: 6.5, icon: '🍁', field: { x: -30, z: 402, r: 21 }, fl: ['#ffb02e', '#ff6a2e', '#d83a4a'], flm: 'mantar', enemy: 'shroom', ren: '#ffb070', g1: '#a8742a', g2: '#e0a840', fog: '#f4d8b0', amb: 'petal', spawn: [-26, 356] },
 ];
 // Ek tarlalar: yeryuzunde bolgelerin arasina dagilmis, yaninda kendi bossu olan yerler
 export const TARLA = [
@@ -29,7 +33,8 @@ export const ARENA = [
   { id: 'efsane', name: 'Efsane Arenası', x: 1132, z: 716, y: 146, need: 32, i: 10.5, hk: 0.3, L: ['golem', 'scorpion', 'muhafiz', 'gozcu', 'dragon'], egg: 6, j: 10, sky: true, gizli: 1 },
 ];
 export const DUZ = [...TARLA.map(t => ({ ...t, r: 20 })), ...ARENA.filter(a => !a.sky).map(a => ({ ...a, r: 17, arena: 1 }))];
-ZONES.forEach((z, i) => (z.i = i));
+ZONES.forEach((z, i) => (z.i ??= i));
+export const SIRALI = [...ZONES].sort((a, b) => a.need - b.need); // acilis sirasi
 export const ZBY = Object.fromEntries(ZONES.map(z => [z.id, z]));
 TARLA.forEach(t => Object.assign(t, { i: ZBY[t.ust].i, r: 20, field: { x: t.x - 7, z: t.z, r: 13 }, spawn: [t.x + 2, t.z + 14], icon: '🌾', tarla: 1 }));
 for (const t of TARLA) ZBY[t.id] = t;
@@ -46,6 +51,11 @@ export const PATHS = [
   { w: 4, p: [[-34, 26, 4], [-58, 58, 5], [-80, 88, 6], [-92, 104, 6]] },
   { w: 3.6, p: [[25, -232, 1], [25, -250, 2.5], [25, -272, 6]] },
   { w: 3.5, p: [[0, 62, 4], [14, 88, 4], [22, 112, 3], [24, 132, 1.6]] },
+  // guney kitasina giden kara koprusu ve oradaki yollar
+  { w: 6, p: [[14, 88, 4], [2, 116, 4.6], [-4, 142, 5], [-10, 168, 4.4], [-16, 196, 4], [-20, 226, 5], [-22, 254, 6]] },
+  { w: 4.5, p: [[-22, 254, 6], [14, 276, 6.4], [50, 292, 7], [80, 304, 7]] },
+  { w: 4.5, p: [[-22, 254, 6], [-66, 278, 5.6], [-112, 302, 5], [-158, 318, 4]] },
+  { w: 4.5, p: [[-22, 254, 6], [-30, 292, 7], [-22, 326, 8], [-26, 356, 9]] },
 ];
 // Nehir merkez cizgisi (su seviyesi 0)
 export const RIVER = [[25, -226, 11], [30, -190, 6], [44, -150, 6], [58, -108, 6], [56, -60, 6.5], [54, -10, 6.5], [54, 30, 7], [62, 70, 8], [60, 110, 11], [70, 160, 18], [80, 230, 30]];

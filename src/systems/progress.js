@@ -108,7 +108,7 @@ export function prestige() {
   for (const k of ['honey', 'pollen', 'lvl', 'xp', 'sp', 'skills', 'eq', 'own', 'bought', 'yk', 'wingLv', 'altin', 'decoOwn', 'deco', 'gelir', 'slots', 'eggs']) s[k] = f[k];
   const z = s.tlz ||= {}, jl = (z.jole = Math.min(s.jelly, z.jole || 0)), kr = (z.kur = Math.min(s.treats, z.kur || 0));
   s.jelly = jl + presJole(s.prestige); s.treats = f.treats + kr; s.eggs[q.e[0]] += q.e[1]; s.prestige++; s.st.prestige = s.prestige;
-  for (const b of s.bees) { b.lv = rebLv(b.lv); b.xp = 0; delete b.mu; }
+  for (const b of s.bees) { b.lv = rebLv(b.lv); b.xp = 0; }
   [...s.bees].sort((a, b) => beePow(b) - beePow(a)).forEach((b, i) => (b.a = i < s.slots ? 1 : 0));
   G.hiz = G.kazan = 0; G.converting = false; buffs.length = 0;
   prog('prestige', 0, 1); recalc(); if (G.player) G.player.hp = G.stats.hp; emit('dress'); emit('deco'); emit('hive'); emit('prestige', q); sfx('rare'); save(); return q;
